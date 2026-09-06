@@ -1,0 +1,1928 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ledger — Gym Membership &amp; Fee Register</title>
+<style>
+:root{
+  --ink:#1A2420;
+  --ink-soft:#3A4640;
+  --paper:#F2F4F1;
+  --paper-raised:#FFFFFF;
+  --line:#D6DCD5;
+  --line-strong:#B7C0B5;
+  --green:#1F6F54;
+  --green-deep:#154F3C;
+  --green-wash:#E5F0EA;
+  --amber:#96660B;
+  --amber-wash:#FBF1DE;
+  --red:#A6362C;
+  --red-wash:#FBEAE8;
+  --slate:#5B6864;
+  --sidebar:#16211D;
+  --sidebar-line:#26362F;
+  --sidebar-text:#C7D3CD;
+  --sidebar-text-dim:#7E9089;
+  --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --radius: 3px;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;height:100%;}
+body{
+  font-family:var(--sans);
+  background:var(--paper);
+  color:var(--ink);
+  font-size:14px;
+  line-height:1.45;
+  -webkit-font-smoothing:antialiased;
+}
+#root{min-height:100vh;}
+a{color:inherit;}
+button{font-family:inherit;font-size:inherit;cursor:pointer;}
+input,select,textarea{font-family:inherit;font-size:14px;}
+table{border-collapse:collapse;width:100%;}
+.mono{font-family:var(--mono);}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums;}
+
+/* ---------- Login ---------- */
+.login-wrap{
+  min-height:100vh;display:flex;align-items:center;justify-content:center;
+  background:var(--sidebar);
+  padding:24px;
+}
+.login-card{
+  background:var(--paper-raised);
+  border:1px solid var(--line);
+  width:100%;max-width:380px;
+  padding:36px 32px;
+}
+.login-mark{
+  font-family:var(--mono);font-size:12px;letter-spacing:0.04em;color:var(--slate);
+  border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:20px;
+}
+.login-card h1{font-size:21px;margin:0 0 4px;font-weight:600;}
+.login-card p.sub{color:var(--slate);margin:0 0 22px;font-size:13px;}
+.login-card .field{margin-bottom:14px;}
+.login-err{color:var(--red);font-size:12.5px;margin:-4px 0 14px;}
+.login-hint{font-size:11.5px;color:var(--slate);margin-top:16px;border-top:1px solid var(--line);padding-top:12px;}
+
+/* ---------- App shell ---------- */
+.app{display:flex;min-height:100vh;}
+.sidebar{
+  width:224px;flex:none;background:var(--sidebar);color:var(--sidebar-text);
+  display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto;
+}
+.sidebar-brand{
+  padding:20px 18px 16px;border-bottom:1px solid var(--sidebar-line);
+}
+.sidebar-brand .name{font-weight:600;font-size:15px;color:#EDF2EE;}
+.sidebar-brand .tag{font-family:var(--mono);font-size:10.5px;color:var(--sidebar-text-dim);margin-top:3px;letter-spacing:0.03em;}
+.nav-group{padding:10px 0;}
+.nav-label{font-size:10.5px;color:var(--sidebar-text-dim);padding:10px 18px 4px;letter-spacing:0.03em;}
+.nav-item{
+  display:flex;align-items:center;gap:10px;padding:8px 18px;color:var(--sidebar-text);
+  text-decoration:none;font-size:13.5px;border-left:2px solid transparent;cursor:pointer;
+}
+.nav-item:hover{background:#1D2B25;}
+.nav-item.active{background:#1D2B25;border-left-color:var(--green);color:#fff;font-weight:500;}
+.nav-item .dot{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:0;flex:none;}
+.nav-badge{
+  margin-left:auto;font-family:var(--mono);font-size:10.5px;background:#26362F;color:var(--sidebar-text);
+  padding:1px 6px;border-radius:8px;
+}
+.nav-badge.red{background:var(--red);color:#fff;}
+.nav-badge.amber{background:var(--amber);color:#fff;}
+.sidebar-foot{margin-top:auto;padding:14px 18px;border-top:1px solid var(--sidebar-line);font-size:12px;}
+.sidebar-foot button{
+  background:none;border:1px solid var(--sidebar-line);color:var(--sidebar-text);padding:6px 10px;
+  width:100%;border-radius:2px;
+}
+.sidebar-foot button:hover{border-color:var(--sidebar-text-dim);color:#fff;}
+
+.main{flex:1;min-width:0;display:flex;flex-direction:column;}
+.topbar{
+  display:flex;align-items:center;gap:16px;padding:12px 26px;background:var(--paper-raised);
+  border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;
+}
+.topbar h2{font-size:16px;margin:0;font-weight:600;flex:none;}
+.topbar .crumb{font-size:12px;color:var(--slate);}
+.search-global{flex:1;max-width:360px;margin-left:auto;position:relative;}
+.search-global input{
+  width:100%;padding:7px 10px 7px 28px;border:1px solid var(--line-strong);border-radius:2px;background:var(--paper);
+}
+.search-global .ic{position:absolute;left:8px;top:50%;transform:translateY(-50%);color:var(--slate);font-size:12px;}
+.topbar .date-badge{font-family:var(--mono);font-size:12px;color:var(--slate);}
+.content{padding:22px 26px 60px;flex:1;}
+
+/* ---------- Generic components ---------- */
+.stat-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin-bottom:22px;}
+.stat-box{background:var(--paper-raised);padding:14px 16px;}
+.stat-box .label{font-size:11.5px;color:var(--slate);margin-bottom:6px;}
+.stat-box .value{font-family:var(--mono);font-size:22px;font-weight:600;line-height:1;}
+.stat-box .sub{font-size:11px;color:var(--slate);margin-top:5px;}
+.stat-box.accent .value{color:var(--green-deep);}
+.stat-box.warn .value{color:var(--amber);}
+.stat-box.danger .value{color:var(--red);}
+
+.section-title{font-size:13px;font-weight:600;margin:26px 0 10px;color:var(--ink-soft);display:flex;align-items:center;gap:8px;}
+.section-title .count{font-family:var(--mono);font-weight:400;color:var(--slate);}
+
+.panel{background:var(--paper-raised);border:1px solid var(--line);margin-bottom:20px;}
+.panel-head{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+.panel-head h3{margin:0;font-size:14px;font-weight:600;}
+.panel-body{padding:16px;}
+
+.category-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:8px;}
+.category-card{
+  border:1px solid var(--line);border-left:4px solid var(--slate);padding:14px 16px;background:var(--paper-raised);
+  cursor:pointer;transition:border-color .12s;
+}
+.category-card:hover{border-color:var(--line-strong);}
+.category-card.red{border-left-color:var(--red);}
+.category-card.amber{border-left-color:var(--amber);}
+.category-card.gold{border-left-color:#8A6D00;}
+.category-card.green{border-left-color:var(--green);}
+.category-card .n{font-family:var(--mono);font-size:24px;font-weight:600;}
+.category-card .l{font-size:12px;color:var(--slate);margin-top:2px;}
+
+table.grid{font-size:13px;}
+table.grid thead th{
+  text-align:left;font-size:11px;color:var(--slate);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line-strong);
+  white-space:nowrap;position:sticky;top:0;background:var(--paper-raised);
+}
+table.grid tbody td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle;}
+table.grid tbody tr:hover{background:var(--paper);}
+table.grid tfoot td{padding:10px;font-weight:600;border-top:2px solid var(--ink);}
+.table-wrap{overflow-x:auto;}
+.right{text-align:right;}
+.center{text-align:center;}
+.nowrap{white-space:nowrap;}
+
+.badge{display:inline-block;padding:2px 8px;font-size:11px;border-radius:10px;font-weight:600;line-height:1.6;}
+.badge.active{background:var(--green-wash);color:var(--green-deep);}
+.badge.expired{background:var(--red-wash);color:var(--red);}
+.badge.suspended{background:var(--amber-wash);color:var(--amber);}
+.badge.cancelled{background:#E7E7E7;color:#555;}
+.badge.archived{background:#E7E7E7;color:#555;}
+.badge.paid{background:var(--green-wash);color:var(--green-deep);}
+.badge.partial{background:var(--amber-wash);color:var(--amber);}
+.badge.pending{background:var(--red-wash);color:var(--red);}
+.badge.voided{background:#E7E7E7;color:#777;text-decoration:line-through;}
+
+.btn{
+  display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border:1px solid var(--line-strong);
+  background:var(--paper-raised);border-radius:2px;font-weight:500;color:var(--ink);white-space:nowrap;
+}
+.btn:hover{border-color:var(--ink-soft);}
+.btn.primary{background:var(--green);border-color:var(--green);color:#fff;}
+.btn.primary:hover{background:var(--green-deep);border-color:var(--green-deep);}
+.btn.danger{background:var(--paper-raised);border-color:var(--red);color:var(--red);}
+.btn.danger:hover{background:var(--red-wash);}
+.btn.ghost{border-color:transparent;background:none;padding:6px 8px;}
+.btn.ghost:hover{background:var(--paper);}
+.btn.small{padding:4px 9px;font-size:12px;}
+.btn:disabled{opacity:0.45;cursor:not-allowed;}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+
+.field{margin-bottom:14px;}
+.field label{display:block;font-size:12px;color:var(--ink-soft);margin-bottom:5px;font-weight:500;}
+.field .hint{font-size:11px;color:var(--slate);margin-top:4px;}
+.field .err{font-size:11.5px;color:var(--red);margin-top:4px;}
+.field input[type=text],.field input[type=tel],.field input[type=number],.field input[type=date],
+.field input[type=password],.field select,.field textarea{
+  width:100%;padding:8px 10px;border:1px solid var(--line-strong);border-radius:2px;background:var(--paper-raised);color:var(--ink);
+}
+.field input:focus,.field select:focus,.field textarea:focus{outline:2px solid var(--green);outline-offset:-1px;border-color:var(--green);}
+.field textarea{resize:vertical;min-height:64px;}
+.form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:0 18px;}
+.form-grid .span2{grid-column:1/-1;}
+@media (max-width:720px){.form-grid{grid-template-columns:1fr;}}
+
+.subtle{color:var(--slate);}
+.pill-tabs{display:flex;gap:2px;border:1px solid var(--line-strong);width:fit-content;margin-bottom:16px;}
+.pill-tabs button{padding:6px 14px;border:none;background:var(--paper-raised);border-right:1px solid var(--line-strong);}
+.pill-tabs button:last-child{border-right:none;}
+.pill-tabs button.active{background:var(--green);color:#fff;}
+
+.filter-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px;}
+.filter-row select,.filter-row input{padding:7px 9px;border:1px solid var(--line-strong);border-radius:2px;background:var(--paper-raised);}
+.filter-row .search-box{position:relative;flex:1;min-width:200px;}
+.filter-row .search-box input{width:100%;padding-left:26px;}
+.filter-row .search-box .ic{position:absolute;left:8px;top:50%;transform:translateY(-50%);color:var(--slate);font-size:12px;}
+
+/* ---------- Modal ---------- */
+.modal-backdrop{position:fixed;inset:0;background:rgba(20,26,23,0.55);display:flex;align-items:flex-start;justify-content:center;z-index:100;overflow-y:auto;padding:36px 16px;}
+.modal{background:var(--paper-raised);width:100%;max-width:560px;border:1px solid var(--line);margin:auto;}
+.modal.wide{max-width:760px;}
+.modal-head{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;}
+.modal-head h3{margin:0;font-size:15px;font-weight:600;}
+.modal-body{padding:18px;max-height:72vh;overflow-y:auto;}
+.modal-foot{padding:14px 18px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px;}
+.modal-close{background:none;border:none;font-size:18px;color:var(--slate);line-height:1;padding:2px 6px;}
+
+/* ---------- Toast ---------- */
+#toast-host{position:fixed;bottom:18px;right:18px;z-index:200;display:flex;flex-direction:column;gap:8px;}
+.toast{background:var(--ink);color:#fff;padding:10px 16px;border-radius:2px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,0.2);max-width:320px;}
+.toast.error{background:var(--red);}
+.toast.success{background:var(--green-deep);}
+
+/* ---------- Empty state ---------- */
+.empty{padding:40px 20px;text-align:center;color:var(--slate);}
+.empty .big{font-size:28px;margin-bottom:6px;}
+
+/* ---------- Receipt ---------- */
+.receipt{border:1px solid var(--line);padding:26px;background:#fff;font-size:13px;}
+.receipt-head{display:flex;justify-content:space-between;border-bottom:2px solid var(--ink);padding-bottom:12px;margin-bottom:16px;}
+.receipt-head .gname{font-size:18px;font-weight:700;}
+.receipt-head .gaddr{font-size:12px;color:var(--slate);margin-top:3px;max-width:280px;}
+.receipt-head .rmeta{text-align:right;font-family:var(--mono);font-size:12px;}
+.receipt-row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--line);}
+.receipt-row .l{color:var(--slate);}
+.receipt-total{display:flex;justify-content:space-between;padding:12px 0 0;margin-top:8px;border-top:2px solid var(--ink);font-weight:700;font-size:15px;}
+.receipt-sign{margin-top:44px;display:flex;justify-content:flex-end;}
+.receipt-sign .line{width:180px;border-top:1px solid var(--ink);text-align:center;padding-top:6px;font-size:11px;color:var(--slate);}
+@media print{
+  body *{visibility:hidden;}
+  #print-area, #print-area *{visibility:visible;}
+  #print-area{position:absolute;top:0;left:0;width:100%;padding:0;}
+  .modal-backdrop{position:absolute;background:none;}
+}
+
+@media (max-width:900px){
+  .sidebar{position:fixed;left:-224px;top:0;z-index:50;transition:left .15s;}
+  .sidebar.open{left:0;}
+  .app{display:block;}
+  .topbar .menu-btn{display:inline-flex;}
+  .search-global{max-width:none;}
+}
+.menu-btn{display:none;border:1px solid var(--line-strong);background:var(--paper-raised);padding:6px 10px;border-radius:2px;}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div id="toast-host"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+/* =========================================================================
+   LEDGER — Gym Membership & Fee Register
+   Frontend only. All data lives in Postgres, reached through /api/* — see
+   /api and /lib in this project. This file holds no credentials and makes
+   no direct database calls.
+   ========================================================================= */
+
+const DEFAULT_SETTINGS = {
+  gym_name: 'Vigor Fitness Studio',
+  gym_address: '',
+  gym_mobile: '',
+  default_fee: 1000,
+  default_plan: 'Monthly',
+  receipt_prefix: 'RCPT-',
+  currency_symbol: '\u20B9',
+  payment_modes: ['Cash','UPI','Card','Bank Transfer','Other'],
+  father_name_required: false,
+  expiring_soon_days: 7,
+  auto_backup_enabled: false,
+  auto_backup_freq: 'daily',
+  auto_backup_retain: 30,
+};
+
+const PLAN_MONTHS = { 'Monthly':1, '3 Months':3, '6 Months':6, '1 Year':12, 'Custom':null };
+const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const OCCUPATIONS = ['Student','Business','Private Job','Government Job','Self Employed','Other'];
+
+// ---- App state (in-memory cache of persisted data) ----
+let DB = {
+  members: [],
+  payments: [],
+  settings: { ...DEFAULT_SETTINGS },
+  counters: { memberSeq: 0, receiptSeq: 0 },
+};
+
+let SESSION = { loggedIn:false, checked:false };
+let VIEW = { name:'dashboard', params:{} };
+let UI = { sidebarOpen:false, globalSearch:'', offline:false };
+
+// ---------------- API client ----------------
+// Every read/write now goes to the server; there is no local write path.
+// A network or server failure surfaces as an explicit error — it never silently
+// pretends to have saved something, and it never falls back to writing locally.
+async function api(path, opts){
+  opts = opts || {};
+  let res;
+  try{
+    res = await fetch('/api'+path, {
+      method: opts.method || 'GET',
+      headers: opts.body ? {'Content-Type':'application/json'} : undefined,
+      body: opts.body ? JSON.stringify(opts.body) : undefined,
+      credentials: 'same-origin',
+    });
+  }catch(networkErr){
+    UI.offline = true;
+    throw new Error('Unable to connect to the database. Your data has not been saved. Please check your internet connection and try again.');
+  }
+  UI.offline = false;
+  if(res.status===401){
+    SESSION.loggedIn = false;
+    render();
+    throw new Error('Your session has expired. Please sign in again.');
+  }
+  let data = null;
+  try{ data = await res.json(); }catch(e){ /* empty body, e.g. some 204s */ }
+  if(!res.ok){
+    throw new Error((data && data.error) || 'Request failed.');
+  }
+  return data;
+}
+
+async function loadAll(){
+  const [members, payments, settings] = await Promise.all([
+    api('/members'),
+    api('/payments'),
+    api('/settings'),
+  ]);
+  DB.members = (members||[]).map(normalizeMemberFromApi);
+  DB.payments = (payments||[]).map(normalizePaymentFromApi);
+  DB.settings = { ...DEFAULT_SETTINGS, ...settings };
+  DB.counters = { memberSeq: settings.member_seq||0, receiptSeq: settings.receipt_seq||0 };
+}
+// Postgres returns NUMERIC columns as strings and DATE columns as 'YYYY-MM-DD' already,
+// so the only real conversion needed is numeric coercion for money fields.
+function normalizeMemberFromApi(m){ return m; }
+function normalizePaymentFromApi(p){
+  return { ...p, fee_amount:Number(p.fee_amount), amount_paid:Number(p.amount_paid), balance:Number(p.balance) };
+}
+
+// ---------------- Utilities ----------------
+function uid(){ return 'x' + Math.random().toString(36).slice(2,10) + Date.now().toString(36); }
+function esc(s){
+  if(s===undefined || s===null) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function todayISO(){
+  const d = new Date();
+  return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate());
+}
+function pad(n){ return n<10 ? '0'+n : ''+n; }
+function fmtDMY(iso){
+  if(!iso) return '\u2014';
+  const [y,m,d] = iso.split('-');
+  if(!y||!m||!d) return iso;
+  return `${d}/${m}/${y}`;
+}
+function fmtMoney(n){
+  n = Number(n)||0;
+  return DB.settings.currency_symbol + n.toLocaleString('en-IN', {maximumFractionDigits:0});
+}
+function fmtDateTime(iso){
+  if(!iso) return '';
+  const d = new Date(iso);
+  return fmtDMY(d.toISOString().slice(0,10)) + ' ' + d.toTimeString().slice(0,5);
+}
+function daysBetween(isoA, isoB){
+  const a = new Date(isoA+'T00:00:00'), b = new Date(isoB+'T00:00:00');
+  return Math.round((b-a)/86400000);
+}
+function addMonthsISO(iso, months){
+  const d = new Date(iso+'T00:00:00');
+  d.setMonth(d.getMonth()+months);
+  return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate());
+}
+function normalizeMobile(m){ return (m||'').replace(/\D/g,'').slice(-10); }
+function isValidIndianMobile(m){
+  const n = normalizeMobile(m);
+  return /^[6-9]\d{9}$/.test(n);
+}
+function debounce(fn, ms){
+  let t; return (...args)=>{ clearTimeout(t); t=setTimeout(()=>fn(...args), ms); };
+}
+
+function getMemberByMemberId(memberId){
+  return DB.members.find(m=>m.member_id===memberId);
+}
+function computeStatus(member){
+  if(member.archived) return 'Archived';
+  if(member.manual_status==='Suspended') return 'Suspended';
+  if(member.manual_status==='Cancelled') return 'Cancelled';
+  const today = todayISO();
+  if(member.membership_end_date && member.membership_end_date < today) return 'Expired';
+  return 'Active';
+}
+function isExpiringSoon(member){
+  const status = computeStatus(member);
+  if(status!=='Active') return false;
+  if(!member.membership_end_date) return false;
+  const d = daysBetween(todayISO(), member.membership_end_date);
+  return d>=0 && d<=DB.settings.expiring_soon_days;
+}
+function memberPayments(memberId){
+  return DB.payments.filter(p=>p.member_id===memberId).sort((a,b)=> (b.payment_date||'').localeCompare(a.payment_date||''));
+}
+function memberOutstanding(memberId){
+  return memberPayments(memberId).filter(p=>!p.voided).reduce((s,p)=> s + Math.max(0, p.balance||0), 0);
+}
+function badgeClassForStatus(s){
+  return { Active:'active', Expired:'expired', Suspended:'suspended', Cancelled:'cancelled', Archived:'archived' }[s] || 'active';
+}
+function badgeClassForPaymentStatus(s){
+  return { Paid:'paid', 'Partially Paid':'partial', Pending:'pending' }[s] || 'pending';
+}
+function paymentStatusFor(fee, paid){
+  fee = Number(fee)||0; paid = Number(paid)||0;
+  if(paid<=0) return 'Pending';
+  if(paid < fee) return 'Partially Paid';
+  return 'Paid';
+}
+
+function toast(msg, type){
+  const host = document.getElementById('toast-host');
+  const el = document.createElement('div');
+  el.className = 'toast' + (type ? ' '+type : '');
+  el.textContent = msg;
+  host.appendChild(el);
+  setTimeout(()=>{ el.style.transition='opacity .3s'; el.style.opacity='0'; setTimeout(()=>el.remove(),300); }, 2600);
+}
+
+// ---------------- Modal system ----------------
+function openModal(innerHtml, opts){
+  opts = opts || {};
+  closeModal();
+  const backdrop = document.createElement('div');
+  backdrop.className = 'modal-backdrop';
+  backdrop.id = 'modal-backdrop';
+  backdrop.innerHTML = `<div class="modal ${opts.wide?'wide':''}" id="modal-box">${innerHtml}</div>`;
+  backdrop.addEventListener('mousedown', (e)=>{ if(e.target.id==='modal-backdrop' && !opts.persistent) closeModal(); });
+  document.body.appendChild(backdrop);
+}
+function closeModal(){
+  const b = document.getElementById('modal-backdrop');
+  if(b) b.remove();
+}
+function confirmAction(message, onConfirm, opts){
+  opts = opts || {};
+  openModal(`
+    <div class="modal-head"><h3>${esc(opts.title||'Please confirm')}</h3><button class="modal-close" data-action="closeModal">&times;</button></div>
+    <div class="modal-body"><p>${esc(message)}</p></div>
+    <div class="modal-foot">
+      <button class="btn" data-action="closeModal">Cancel</button>
+      <button class="btn ${opts.danger?'danger':'primary'}" id="confirm-yes">${esc(opts.confirmLabel||'Confirm')}</button>
+    </div>
+  `);
+  document.getElementById('confirm-yes').addEventListener('click', async ()=>{
+    closeModal();
+    await onConfirm();
+  });
+}
+
+// ---------------- Router ----------------
+function navigate(name, params){
+  VIEW = { name, params: params||{} };
+  UI.sidebarOpen = false;
+  window.scrollTo(0,0);
+  render();
+}
+
+// ---------------- Layout ----------------
+const NAV_ITEMS = [
+  { group:'', items:[
+    {id:'dashboard', label:'Dashboard'},
+  ]},
+  { group:'Members', items:[
+    {id:'members', label:'All Members'},
+    {id:'new-registration', label:'New Registration'},
+    {id:'archived', label:'Archived Members'},
+  ]},
+  { group:'Payments', items:[
+    {id:'add-payment', label:'Add Payment'},
+    {id:'monthly-records', label:'Monthly Records'},
+    {id:'pending', label:'Pending Payments'},
+    {id:'expiring', label:'Expiring Members'},
+  ]},
+  { group:'Insights', items:[
+    {id:'reports', label:'Reports'},
+  ]},
+  { group:'System', items:[
+    {id:'backup', label:'Backup & Export'},
+    {id:'settings', label:'Settings'},
+  ]},
+];
+
+function computeNavBadges(){
+  const active = DB.members.filter(m=>!m.archived);
+  const expired = active.filter(m=>computeStatus(m)==='Expired').length;
+  const expiringSoon = active.filter(isExpiringSoon).length;
+  const pendingCount = active.filter(m=>memberOutstanding(m.member_id)>0).length;
+  return { expired, expiringSoon, pendingCount };
+}
+
+function renderSidebar(){
+  const badges = computeNavBadges();
+  const badgeFor = (id)=>{
+    if(id==='expiring' && badges.expiringSoon) return `<span class="nav-badge amber">${badges.expiringSoon}</span>`;
+    if(id==='pending' && badges.pendingCount) return `<span class="nav-badge red">${badges.pendingCount}</span>`;
+    return '';
+  };
+  let html = `<div class="sidebar ${UI.sidebarOpen?'open':''}" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="name">${esc(DB.settings.gym_name || 'Ledger')}</div>
+      <div class="tag">MEMBER &amp; FEE REGISTER</div>
+    </div>`;
+  NAV_ITEMS.forEach(g=>{
+    html += `<div class="nav-group">`;
+    if(g.group) html += `<div class="nav-label">${esc(g.group)}</div>`;
+    g.items.forEach(it=>{
+      html += `<div class="nav-item ${VIEW.name===it.id?'active':''}" data-action="nav" data-view="${it.id}">
+        <span>${esc(it.label)}</span>${badgeFor(it.id)}
+      </div>`;
+    });
+    html += `</div>`;
+  });
+  html += `<div class="sidebar-foot"><button data-action="logout">Log out</button></div></div>`;
+  return html;
+}
+
+function renderTopbar(){
+  const titles = {
+    'dashboard':'Dashboard', 'members':'All Members', 'new-registration':'New Registration',
+    'archived':'Archived Members', 'add-payment':'Add Payment', 'monthly-records':'Monthly Records',
+    'pending':'Pending Payments', 'expiring':'Expiring Members', 'reports':'Reports',
+    'backup':'Backup & Export', 'settings':'Settings', 'member-profile':'Member Profile',
+  };
+  const now = new Date();
+  const dateStr = fmtDMY(todayISO());
+  return `<div class="topbar">
+    <button class="menu-btn" data-action="toggleSidebar">&#9776;</button>
+    <h2>${esc(titles[VIEW.name]||'')}</h2>
+    <div class="search-global">
+      <span class="ic">&#128269;</span>
+      <input type="text" id="global-search-input" placeholder="Search name, member ID, mobile, receipt no." value="${esc(UI.globalSearch)}" />
+    </div>
+    <div class="date-badge">${dateStr}</div>
+  </div>`;
+}
+
+function renderLayout(contentHtml){
+  return `<div class="app">
+    ${renderSidebar()}
+    <div class="main">
+      ${renderTopbar()}
+      <div class="content" id="content-area">${contentHtml}</div>
+    </div>
+  </div>`;
+}
+
+function renderLogin(err){
+  return `<div class="login-wrap">
+    <div class="login-card">
+      <div class="login-mark">LEDGER / MEMBER &amp; FEE REGISTER</div>
+      <h1>Administrator sign in</h1>
+      <p class="sub">Gym record system</p>
+      <form id="login-form">
+        <div class="field">
+          <label>Username</label>
+          <input type="text" id="login-username" autofocus autocomplete="username" />
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input type="password" id="login-password" autocomplete="current-password" />
+        </div>
+        ${err ? `<div class="login-err">${esc(err)}</div>` : ''}
+        <button type="submit" class="btn primary" style="width:100%;justify-content:center;">Sign in</button>
+      </form>
+    </div>
+  </div>`;
+}
+
+// ---------------- Dashboard ----------------
+function viewDashboard(){
+  const active = DB.members.filter(m=>!m.archived);
+  const todayStr = todayISO();
+  const now = new Date();
+  const curMonth = now.getMonth()+1, curYear = now.getFullYear();
+
+  const totalMembers = active.length;
+  const activeCount = active.filter(m=>computeStatus(m)==='Active').length;
+  const expiredCount = active.filter(m=>computeStatus(m)==='Expired').length;
+  const todaysRegs = active.filter(m=>m.registration_date===todayStr).length;
+  const todaysCollections = DB.payments.filter(p=>!p.voided && p.payment_date===todayStr).reduce((s,p)=>s+Number(p.amount_paid||0),0);
+
+  const monthPayments = DB.payments.filter(p=>!p.voided && p.month===curMonth && p.year===curYear);
+  const monthCollected = monthPayments.reduce((s,p)=>s+Number(p.amount_paid||0),0);
+  const monthPending = active.reduce((s,m)=>s+memberOutstanding(m.member_id),0);
+  const newMembersThisMonth = active.filter(m=>{
+    const rd = m.registration_date||''; return rd.slice(0,4)==String(curYear) && Number(rd.slice(5,7))===curMonth;
+  }).length;
+  const expiringSoonCount = active.filter(isExpiringSoon).length;
+  const pendingMembersCount = active.filter(m=>memberOutstanding(m.member_id)>0).length;
+  const suspendedCount = active.filter(m=>computeStatus(m)==='Suspended' || computeStatus(m)==='Cancelled').length;
+
+  return `
+    <div class="section-title">Today \u2014 ${esc(fmtDMY(todayStr))}</div>
+    <div class="stat-row">
+      <div class="stat-box"><div class="label">Total members</div><div class="value">${totalMembers}</div></div>
+      <div class="stat-box accent"><div class="label">Active members</div><div class="value">${activeCount}</div></div>
+      <div class="stat-box danger"><div class="label">Expired members</div><div class="value">${expiredCount}</div></div>
+      <div class="stat-box"><div class="label">Today's registrations</div><div class="value">${todaysRegs}</div></div>
+      <div class="stat-box accent"><div class="label">Today's collections</div><div class="value">${fmtMoney(todaysCollections)}</div></div>
+    </div>
+
+    <div class="section-title">This month \u2014 ${esc(MONTH_NAMES[curMonth-1])} ${curYear}</div>
+    <div class="stat-row">
+      <div class="stat-box accent"><div class="label">Fees collected</div><div class="value">${fmtMoney(monthCollected)}</div><div class="sub">${monthPayments.length} payment${monthPayments.length===1?'':'s'}</div></div>
+      <div class="stat-box warn"><div class="label">Total pending</div><div class="value">${fmtMoney(monthPending)}</div></div>
+      <div class="stat-box"><div class="label">New members</div><div class="value">${newMembersThisMonth}</div></div>
+      <div class="stat-box warn"><div class="label">Expiring soon</div><div class="value">${expiringSoonCount}</div><div class="sub">within ${DB.settings.expiring_soon_days} days</div></div>
+    </div>
+
+    <div class="section-title">Registers</div>
+    <div class="category-grid">
+      <div class="category-card red" data-action="nav" data-view="expiring" data-tab="expired">
+        <div class="n">${expiredCount}</div><div class="l">Expired memberships</div>
+      </div>
+      <div class="category-card amber" data-action="nav" data-view="expiring" data-tab="soon">
+        <div class="n">${expiringSoonCount}</div><div class="l">Expiring within ${DB.settings.expiring_soon_days} days</div>
+      </div>
+      <div class="category-card gold" data-action="nav" data-view="pending">
+        <div class="n">${pendingMembersCount}</div><div class="l">Members with payment pending</div>
+      </div>
+      <div class="category-card green" data-action="nav" data-view="members" data-status="Active">
+        <div class="n">${activeCount}</div><div class="l">Active &amp; in good standing</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h3>Recent payments</h3><button class="btn small" data-action="nav" data-view="monthly-records">View monthly records</button></div>
+      <div class="panel-body table-wrap">
+        ${renderPaymentsTable(DB.payments.filter(p=>!p.voided).sort((a,b)=>(b.created_at||'').localeCompare(a.created_at||'')).slice(0,8), {showMember:true})}
+      </div>
+    </div>
+  `;
+}
+
+// ---------------- Shared table renderers ----------------
+function renderPaymentsTable(payments, opts){
+  opts = opts || {};
+  if(!payments.length){
+    return `<div class="empty"><div class="big">\u2014</div>No payments to show here yet.</div>`;
+  }
+  let totalPaid = 0;
+  const rows = payments.map(p=>{
+    totalPaid += p.voided ? 0 : Number(p.amount_paid||0);
+    const member = getMemberByMemberId(p.member_id);
+    const statusBadge = p.voided ? `<span class="badge voided">Voided</span>` : `<span class="badge ${badgeClassForPaymentStatus(p.payment_status)}">${esc(p.payment_status)}</span>`;
+    return `<tr>
+      <td class="nowrap">${esc(fmtDMY(p.payment_date))}</td>
+      ${opts.showMember ? `<td><a href="#" data-action="nav" data-view="member-profile" data-id="${esc(p.member_id)}">${esc(member?member.full_name:p.member_id)}</a><div class="subtle" style="font-size:11px;">${esc(p.member_id)}</div></td>` : ''}
+      <td class="nowrap">${esc(MONTH_NAMES[p.month-1]||'')} ${p.year}</td>
+      <td class="mono nowrap">${esc(p.receipt_number)}</td>
+      <td class="right num">${fmtMoney(p.fee_amount)}</td>
+      <td class="right num">${fmtMoney(p.amount_paid)}</td>
+      <td class="right num">${fmtMoney(p.balance)}</td>
+      <td class="nowrap">${esc(p.payment_mode)}</td>
+      <td class="nowrap">${statusBadge}</td>
+      <td class="nowrap">
+        <button class="btn ghost small" data-action="viewReceipt" data-pid="${esc(p.payment_id)}" title="View receipt">Receipt</button>
+        <button class="btn ghost small" data-action="editPayment" data-pid="${esc(p.payment_id)}" title="Edit transaction">Edit</button>
+        ${!p.voided ? `<button class="btn ghost small" data-action="voidPayment" data-pid="${esc(p.payment_id)}" title="Void transaction">Void</button>` : ''}
+      </td>
+    </tr>`;
+  }).join('');
+  return `<table class="grid">
+    <thead><tr>
+      <th>Date</th>${opts.showMember?'<th>Member</th>':''}<th>Month</th><th>Receipt #</th>
+      <th class="right">Fee</th><th class="right">Paid</th><th class="right">Balance</th>
+      <th>Mode</th><th>Status</th><th>Actions</th>
+    </tr></thead>
+    <tbody>${rows}</tbody>
+    <tfoot><tr><td colspan="${opts.showMember?4:3}">Total collected</td><td class="right num">${fmtMoney(totalPaid)}</td><td colspan="${opts.showMember?5:5}"></td></tr></tfoot>
+  </table>`;
+}
+
+function renderMembersTable(members, opts){
+  opts = opts || {};
+  if(!members.length){
+    return `<div class="empty"><div class="big">\u2014</div>No members match this view.</div>`;
+  }
+  const rows = members.map(m=>{
+    const status = computeStatus(m);
+    const outstanding = memberOutstanding(m.member_id);
+    return `<tr>
+      <td class="mono nowrap">${esc(m.member_id)}</td>
+      <td><a href="#" data-action="nav" data-view="member-profile" data-id="${esc(m.member_id)}">${esc(m.full_name)}</a></td>
+      <td class="mono nowrap">${esc(m.mobile)}</td>
+      <td class="nowrap">${esc(m.membership_plan)}</td>
+      <td class="nowrap">${esc(fmtDMY(m.membership_start_date))}</td>
+      <td class="nowrap">${esc(fmtDMY(m.membership_end_date))}</td>
+      <td class="nowrap"><span class="badge ${badgeClassForStatus(status)}">${status}</span>${isExpiringSoon(m)?' <span class="badge suspended">Soon</span>':''}</td>
+      <td class="right num" style="color:${outstanding>0?'var(--red)':'inherit'}">${outstanding>0?fmtMoney(outstanding):'\u2014'}</td>
+      <td class="nowrap">
+        <button class="btn ghost small" data-action="nav" data-view="member-profile" data-id="${esc(m.member_id)}">View</button>
+        <button class="btn ghost small" data-action="nav" data-view="add-payment" data-id="${esc(m.member_id)}">Pay</button>
+        ${!m.archived ? `<button class="btn ghost small" data-action="archiveMember" data-id="${esc(m.member_id)}">Archive</button>` : `<button class="btn ghost small" data-action="restoreMember" data-id="${esc(m.member_id)}">Restore</button>`}
+      </td>
+    </tr>`;
+  }).join('');
+  return `<div class="table-wrap"><table class="grid">
+    <thead><tr>
+      <th>Member ID</th><th>Name</th><th>Mobile</th><th>Plan</th><th>Start</th><th>Expiry</th><th>Status</th><th class="right">Pending</th><th>Actions</th>
+    </tr></thead>
+    <tbody>${rows}</tbody>
+  </table></div>`;
+}
+
+function matchesSearch(m, q){
+  if(!q) return true;
+  q = q.toLowerCase();
+  return (m.full_name||'').toLowerCase().includes(q) ||
+         (m.member_id||'').toLowerCase().includes(q) ||
+         (m.mobile||'').includes(q.replace(/\D/g,'')) ||
+         (m.father_name||'').toLowerCase().includes(q);
+}
+
+// ---------------- Members list ----------------
+let MEMBERS_FILTER = { q:'', status:'All', plan:'All', sort:'name' };
+function viewMembers(){
+  const f = MEMBERS_FILTER;
+  let list = DB.members.filter(m=>!m.archived);
+  if(f.q) list = list.filter(m=>matchesSearch(m, f.q));
+  if(f.status!=='All') list = list.filter(m=>computeStatus(m)===f.status);
+  if(f.plan!=='All') list = list.filter(m=>m.membership_plan===f.plan);
+  if(f.sort==='name') list.sort((a,b)=>a.full_name.localeCompare(b.full_name));
+  if(f.sort==='reg') list.sort((a,b)=>(b.registration_date||'').localeCompare(a.registration_date||''));
+  if(f.sort==='expiry') list.sort((a,b)=>(a.membership_end_date||'').localeCompare(b.membership_end_date||''));
+
+  return `
+    <div class="filter-row">
+      <div class="search-box"><span class="ic">&#128269;</span><input type="text" id="members-search" placeholder="Name, member ID, mobile or father's name" value="${esc(f.q)}"/></div>
+      <select id="members-filter-status">
+        ${['All','Active','Expired','Suspended','Cancelled'].map(s=>`<option value="${s}" ${f.status===s?'selected':''}>${s==='All'?'All statuses':s}</option>`).join('')}
+      </select>
+      <select id="members-filter-plan">
+        ${['All','Monthly','3 Months','6 Months','1 Year','Custom'].map(s=>`<option value="${s}" ${f.plan===s?'selected':''}>${s==='All'?'All plans':s}</option>`).join('')}
+      </select>
+      <select id="members-sort">
+        <option value="name" ${f.sort==='name'?'selected':''}>Sort: Name</option>
+        <option value="reg" ${f.sort==='reg'?'selected':''}>Sort: Registration date</option>
+        <option value="expiry" ${f.sort==='expiry'?'selected':''}>Sort: Expiry date</option>
+      </select>
+      <button class="btn primary" data-action="nav" data-view="new-registration" style="margin-left:auto;">+ New registration</button>
+    </div>
+    <div class="section-title">Members <span class="count">(${list.length})</span></div>
+    ${renderMembersTable(list)}
+  `;
+}
+
+// ---------------- New Registration ----------------
+function viewNewRegistration(prefill){
+  prefill = prefill || {};
+  const s = DB.settings;
+  const todayStr = todayISO();
+  const defaultEnd = addMonthsISO(todayStr, PLAN_MONTHS[s.default_plan]||1);
+  return `
+    <form id="registration-form" class="panel">
+      <div class="panel-head"><h3>New member registration</h3><span class="subtle mono" style="font-size:12px;">Next ID: GYM-${String(DB.counters.memberSeq+1).padStart(4,'0')}</span></div>
+      <div class="panel-body">
+        <div class="section-title" style="margin-top:0;">Personal information</div>
+        <div class="form-grid">
+          <div class="field"><label>Full name *</label><input type="text" name="full_name" required /></div>
+          <div class="field"><label>Mobile number *</label><input type="tel" name="mobile" placeholder="10-digit mobile number" required maxlength="10"/></div>
+          <div class="field"><label>Father's name ${s.father_name_required?'*':''}</label><input type="text" name="father_name" ${s.father_name_required?'required':''}/></div>
+          <div class="field"><label>Mother's name</label><input type="text" name="mother_name" /></div>
+          <div class="field span2"><label>Address</label><textarea name="address" placeholder="Complete residential address"></textarea></div>
+          <div class="field"><label>Occupation</label>
+            <select name="occupation">${OCCUPATIONS.map(o=>`<option>${o}</option>`).join('')}</select>
+          </div>
+          <div class="field"><label>Date of registration</label><input type="date" name="registration_date" value="${todayStr}" /></div>
+        </div>
+
+        <div class="section-title">Membership &amp; fee</div>
+        <div class="form-grid">
+          <div class="field"><label>Membership plan</label>
+            <select name="membership_plan" id="reg-plan">
+              ${Object.keys(PLAN_MONTHS).map(p=>`<option ${p===s.default_plan?'selected':''}>${p}</option>`).join('')}
+            </select>
+          </div>
+          <div class="field"><label>Fee amount (${s.currency_symbol})</label><input type="number" name="fee_amount" min="0" step="1" value="${s.default_fee}"/></div>
+          <div class="field"><label>Membership start date</label><input type="date" name="membership_start_date" id="reg-start" value="${todayStr}"/></div>
+          <div class="field"><label>Membership end date</label><input type="date" name="membership_end_date" id="reg-end" value="${defaultEnd}"/></div>
+          <div class="field"><label>Amount paid now (${s.currency_symbol})</label><input type="number" name="amount_paid" min="0" step="1" value="${s.default_fee}"/></div>
+          <div class="field"><label>Payment mode</label>
+            <select name="payment_mode">${s.payment_modes.map(pm=>`<option>${pm}</option>`).join('')}</select>
+          </div>
+          <div class="field span2"><label>Notes</label><textarea name="notes" placeholder="Any additional information"></textarea></div>
+        </div>
+        <div id="reg-mobile-warning"></div>
+      </div>
+      <div class="modal-foot" style="justify-content:flex-start;border-top:1px solid var(--line);">
+        <button type="submit" class="btn primary">Save registration</button>
+        <button type="button" class="btn" data-action="nav" data-view="members">Cancel</button>
+      </div>
+    </form>
+  `;
+}
+
+// ---------------- Member Profile ----------------
+let PROFILE_EDIT_MODE = false;
+function viewMemberProfile(memberId){
+  const m = getMemberByMemberId(memberId);
+  if(!m){
+    return `<div class="empty"><div class="big">?</div>Member ${esc(memberId)} was not found. It may have been archived or the ID is incorrect.<br/><button class="btn primary" style="margin-top:14px;" data-action="nav" data-view="members">Back to members</button></div>`;
+  }
+  const status = computeStatus(m);
+  const outstanding = memberOutstanding(m.member_id);
+  const payments = memberPayments(m.member_id);
+
+  const infoBlock = PROFILE_EDIT_MODE ? renderMemberEditForm(m) : `
+    <div class="panel">
+      <div class="panel-head">
+        <h3>${esc(m.full_name)} <span class="mono subtle" style="font-size:12px;font-weight:400;">${esc(m.member_id)}</span></h3>
+        <div class="btn-row">
+          <span class="badge ${badgeClassForStatus(status)}">${status}</span>
+          ${isExpiringSoon(m)?'<span class="badge suspended">Expiring soon</span>':''}
+          <button class="btn small" data-action="toggleProfileEdit">Edit member</button>
+          <button class="btn small primary" data-action="nav" data-view="add-payment" data-id="${esc(m.member_id)}">Add payment</button>
+          ${!m.archived?`<button class="btn small danger" data-action="archiveMember" data-id="${esc(m.member_id)}">Archive</button>`:`<button class="btn small" data-action="restoreMember" data-id="${esc(m.member_id)}">Restore</button>`}
+        </div>
+      </div>
+      <div class="panel-body form-grid" style="font-size:13.5px;">
+        <div><div class="subtle" style="font-size:11px;">Father's name</div>${esc(m.father_name)||'\u2014'}</div>
+        <div><div class="subtle" style="font-size:11px;">Mother's name</div>${esc(m.mother_name)||'\u2014'}</div>
+        <div><div class="subtle" style="font-size:11px;">Mobile</div><span class="mono">${esc(m.mobile)}</span></div>
+        <div><div class="subtle" style="font-size:11px;">Occupation</div>${esc(m.occupation)||'\u2014'}</div>
+        <div class="span2"><div class="subtle" style="font-size:11px;">Address</div>${esc(m.address)||'\u2014'}</div>
+        <div><div class="subtle" style="font-size:11px;">Registration date</div>${esc(fmtDMY(m.registration_date))}</div>
+        <div><div class="subtle" style="font-size:11px;">Membership plan</div>${esc(m.membership_plan)}</div>
+        <div><div class="subtle" style="font-size:11px;">Membership start</div>${esc(fmtDMY(m.membership_start_date))}</div>
+        <div><div class="subtle" style="font-size:11px;">Membership end</div>${esc(fmtDMY(m.membership_end_date))}</div>
+        <div class="span2"><div class="subtle" style="font-size:11px;">Notes</div>${esc(m.notes)||'\u2014'}</div>
+      </div>
+    </div>
+  `;
+
+  return `
+    ${infoBlock}
+    <div class="stat-row">
+      <div class="stat-box"><div class="label">Total paid (lifetime)</div><div class="value">${fmtMoney(payments.filter(p=>!p.voided).reduce((s,p)=>s+Number(p.amount_paid||0),0))}</div></div>
+      <div class="stat-box ${outstanding>0?'danger':'accent'}"><div class="label">Outstanding balance</div><div class="value">${fmtMoney(outstanding)}</div></div>
+      <div class="stat-box"><div class="label">Payments recorded</div><div class="value">${payments.length}</div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3>Payment history</h3><button class="btn small primary" data-action="nav" data-view="add-payment" data-id="${esc(m.member_id)}">+ Add payment</button></div>
+      <div class="panel-body">${renderPaymentsTable(payments)}</div>
+    </div>
+  `;
+}
+
+function renderMemberEditForm(m){
+  return `
+  <form id="member-edit-form" class="panel" data-id="${esc(m.member_id)}">
+    <div class="panel-head"><h3>Edit member \u2014 ${esc(m.member_id)}</h3>
+      <span class="subtle" style="font-size:12px;">Editing details does not change past payment records.</span>
+    </div>
+    <div class="panel-body">
+      <div class="section-title" style="margin-top:0;">Personal information</div>
+      <div class="form-grid">
+        <div class="field"><label>Full name *</label><input type="text" name="full_name" value="${esc(m.full_name)}" required/></div>
+        <div class="field"><label>Mobile number *</label><input type="tel" name="mobile" value="${esc(m.mobile)}" maxlength="10" required/></div>
+        <div class="field"><label>Father's name</label><input type="text" name="father_name" value="${esc(m.father_name)}"/></div>
+        <div class="field"><label>Mother's name</label><input type="text" name="mother_name" value="${esc(m.mother_name)}"/></div>
+        <div class="field span2"><label>Address</label><textarea name="address">${esc(m.address)}</textarea></div>
+        <div class="field"><label>Occupation</label><select name="occupation">${OCCUPATIONS.map(o=>`<option ${o===m.occupation?'selected':''}>${o}</option>`).join('')}</select></div>
+        <div class="field"><label>Registration date</label><input type="date" name="registration_date" value="${m.registration_date||''}"/></div>
+      </div>
+      <div class="section-title">Membership</div>
+      <div class="form-grid">
+        <div class="field"><label>Membership plan</label><select name="membership_plan">${Object.keys(PLAN_MONTHS).map(p=>`<option ${p===m.membership_plan?'selected':''}>${p}</option>`).join('')}</select></div>
+        <div class="field"><label>Status override</label>
+          <select name="manual_status">
+            <option value="" ${!m.manual_status?'selected':''}>Automatic (by date)</option>
+            <option value="Suspended" ${m.manual_status==='Suspended'?'selected':''}>Suspended</option>
+            <option value="Cancelled" ${m.manual_status==='Cancelled'?'selected':''}>Cancelled</option>
+          </select>
+        </div>
+        <div class="field"><label>Membership start date</label><input type="date" name="membership_start_date" value="${m.membership_start_date||''}"/></div>
+        <div class="field"><label>Membership end date</label><input type="date" name="membership_end_date" value="${m.membership_end_date||''}"/></div>
+        <div class="field span2"><label>Notes</label><textarea name="notes">${esc(m.notes)}</textarea></div>
+      </div>
+    </div>
+    <div class="modal-foot" style="justify-content:flex-start;border-top:1px solid var(--line);">
+      <button type="submit" class="btn primary">Save changes</button>
+      <button type="button" class="btn" data-action="toggleProfileEdit">Cancel</button>
+    </div>
+  </form>`;
+}
+
+// ---------------- Add Payment ----------------
+function viewAddPayment(memberId){
+  const s = DB.settings;
+  const todayStr = todayISO();
+  const activeMembers = DB.members.filter(m=>!m.archived);
+  const selected = memberId ? getMemberByMemberId(memberId) : null;
+
+  const picker = `
+    <div class="field">
+      <label>Member *</label>
+      <select id="pay-member-select" ${selected?'':''}>
+        <option value="">Select a member\u2026</option>
+        ${activeMembers.map(m=>`<option value="${esc(m.member_id)}" ${selected&&selected.member_id===m.member_id?'selected':''}>${esc(m.member_id)} \u2014 ${esc(m.full_name)} (${esc(m.mobile)})</option>`).join('')}
+      </select>
+    </div>`;
+
+  const defaultFee = selected ? s.default_fee : s.default_fee;
+  const now = new Date();
+
+  return `
+    <form id="payment-form" class="panel">
+      <div class="panel-head"><h3>Record a payment</h3><span class="subtle mono" style="font-size:12px;">Next receipt: ${esc(s.receipt_prefix)}${String(DB.counters.receiptSeq+1).padStart(6,'0')}</span></div>
+      <div class="panel-body">
+        ${picker}
+        <div id="pay-member-context">${selected ? renderPayMemberContext(selected) : ''}</div>
+        <div class="form-grid" style="margin-top:6px;">
+          <div class="field"><label>Payment month</label>
+            <select name="pay_month">${MONTH_NAMES.map((mn,i)=>`<option value="${i+1}" ${i+1===now.getMonth()+1?'selected':''}>${mn}</option>`).join('')}</select>
+          </div>
+          <div class="field"><label>Payment year</label><input type="number" name="pay_year" value="${now.getFullYear()}"/></div>
+          <div class="field"><label>Membership plan for this payment</label>
+            <select name="membership_plan">${Object.keys(PLAN_MONTHS).map(p=>`<option ${p===s.default_plan?'selected':''}>${p}</option>`).join('')}</select>
+          </div>
+          <div class="field"><label>Payment date</label><input type="date" name="payment_date" value="${todayStr}"/></div>
+          <div class="field"><label>Fee amount (${s.currency_symbol})</label><input type="number" name="fee_amount" min="0" step="1" id="pay-fee" value="${defaultFee}"/></div>
+          <div class="field"><label>Amount paid (${s.currency_symbol})</label><input type="number" name="amount_paid" min="0" step="1" id="pay-amount" value="${defaultFee}"/></div>
+          <div class="field"><label>Balance</label><input type="text" id="pay-balance" value="${s.currency_symbol}0" disabled/></div>
+          <div class="field"><label>Payment mode</label><select name="payment_mode">${s.payment_modes.map(pm=>`<option>${pm}</option>`).join('')}</select></div>
+          <div class="field span2"><label><input type="checkbox" name="extend_membership" style="width:auto;display:inline-block;margin-right:6px;"/>Update this member's membership start/end dates to match this payment's plan</label></div>
+          <div class="field span2"><label>Notes</label><textarea name="notes"></textarea></div>
+        </div>
+      </div>
+      <div class="modal-foot" style="justify-content:flex-start;border-top:1px solid var(--line);">
+        <button type="submit" class="btn primary">Save payment</button>
+        <button type="button" class="btn" data-action="nav" data-view="members">Cancel</button>
+      </div>
+    </form>
+  `;
+}
+function renderPayMemberContext(m){
+  const outstanding = memberOutstanding(m.member_id);
+  return `<div class="panel" style="background:var(--paper);margin:10px 0 4px;">
+    <div class="panel-body" style="padding:10px 14px;display:flex;gap:24px;flex-wrap:wrap;font-size:13px;">
+      <div><span class="subtle">Current plan: </span>${esc(m.membership_plan)}</div>
+      <div><span class="subtle">Expiry: </span>${esc(fmtDMY(m.membership_end_date))}</div>
+      <div><span class="subtle">Status: </span><span class="badge ${badgeClassForStatus(computeStatus(m))}">${computeStatus(m)}</span></div>
+      <div><span class="subtle">Outstanding: </span>${outstanding>0?`<strong style="color:var(--red)">${fmtMoney(outstanding)}</strong>`:fmtMoney(0)}</div>
+    </div>
+  </div>`;
+}
+
+// ---------------- Monthly Records ----------------
+let MONTHLY_SEL = { year:new Date().getFullYear(), month:new Date().getMonth()+1 };
+function viewMonthlyRecords(){
+  const years = Array.from(new Set(DB.payments.map(p=>p.year).concat([new Date().getFullYear()]))).sort((a,b)=>b-a);
+  const list = DB.payments.filter(p=>p.year===MONTHLY_SEL.year && p.month===MONTHLY_SEL.month)
+    .sort((a,b)=>(a.payment_date||'').localeCompare(b.payment_date||''));
+  return `
+    <div class="filter-row">
+      <select id="monthly-year">${years.map(y=>`<option value="${y}" ${y===MONTHLY_SEL.year?'selected':''}>${y}</option>`).join('')}</select>
+      <select id="monthly-month">${MONTH_NAMES.map((mn,i)=>`<option value="${i+1}" ${i+1===MONTHLY_SEL.month?'selected':''}>${mn}</option>`).join('')}</select>
+      <button class="btn small" data-action="nav" data-view="add-payment" style="margin-left:auto;">+ Add payment</button>
+    </div>
+    <div class="section-title">${esc(MONTH_NAMES[MONTHLY_SEL.month-1])} ${MONTHLY_SEL.year} <span class="count">(${list.length} transaction${list.length===1?'':'s'})</span></div>
+    <div class="panel"><div class="panel-body">${renderPaymentsTable(list, {showMember:true})}</div></div>
+  `;
+}
+
+// ---------------- Filtered lists: Expiring / Pending / Archived ----------------
+let EXPIRING_TAB = 'soon';
+function viewExpiring(){
+  const active = DB.members.filter(m=>!m.archived);
+  const expired = active.filter(m=>computeStatus(m)==='Expired');
+  const soon = active.filter(isExpiringSoon);
+  const list = EXPIRING_TAB==='soon' ? soon : expired;
+  return `
+    <div class="pill-tabs">
+      <button class="${EXPIRING_TAB==='soon'?'active':''}" data-action="expiringTab" data-tab="soon">Expiring soon (${soon.length})</button>
+      <button class="${EXPIRING_TAB==='expired'?'active':''}" data-action="expiringTab" data-tab="expired">Expired (${expired.length})</button>
+    </div>
+    ${renderMembersTable(list)}
+  `;
+}
+function viewPending(){
+  const active = DB.members.filter(m=>!m.archived);
+  const list = active.filter(m=>memberOutstanding(m.member_id)>0).sort((a,b)=>memberOutstanding(b.member_id)-memberOutstanding(a.member_id));
+  const total = list.reduce((s,m)=>s+memberOutstanding(m.member_id),0);
+  return `
+    <div class="section-title">Members with outstanding balance <span class="count">(${list.length}) \u2014 total ${fmtMoney(total)}</span></div>
+    ${renderMembersTable(list)}
+  `;
+}
+function viewArchived(){
+  const list = DB.members.filter(m=>m.archived);
+  return `
+    <div class="section-title">Archived members <span class="count">(${list.length})</span></div>
+    ${renderMembersTable(list)}
+  `;
+}
+
+// ---------------- Reports ----------------
+let REPORTS_TAB = 'monthly';
+let REPORTS_MONTHLY_SEL = { year:new Date().getFullYear(), month:new Date().getMonth()+1 };
+let REPORTS_ANNUAL_YEAR = new Date().getFullYear();
+
+function viewReports(){
+  return `
+    <div class="pill-tabs">
+      <button class="${REPORTS_TAB==='monthly'?'active':''}" data-action="reportsTab" data-tab="monthly">Monthly report</button>
+      <button class="${REPORTS_TAB==='annual'?'active':''}" data-action="reportsTab" data-tab="annual">Annual report</button>
+    </div>
+    ${REPORTS_TAB==='monthly' ? renderMonthlyReport() : renderAnnualReport()}
+  `;
+}
+
+function renderMonthlyReport(){
+  const years = Array.from(new Set(DB.payments.map(p=>p.year).concat([new Date().getFullYear()]))).sort((a,b)=>b-a);
+  const y = REPORTS_MONTHLY_SEL.year, mo = REPORTS_MONTHLY_SEL.month;
+  const payments = DB.payments.filter(p=>p.year===y && p.month===mo);
+  const validPayments = payments.filter(p=>!p.voided);
+  const totalCollection = validPayments.reduce((s,p)=>s+Number(p.amount_paid||0),0);
+  const totalFees = validPayments.reduce((s,p)=>s+Number(p.fee_amount||0),0);
+  const totalOutstanding = validPayments.reduce((s,p)=>s+Math.max(0,p.balance||0),0);
+  const byMode = {};
+  (DB.settings.payment_modes||[]).forEach(pm=>byMode[pm]=0);
+  validPayments.forEach(p=>{ byMode[p.payment_mode] = (byMode[p.payment_mode]||0) + Number(p.amount_paid||0); });
+  const newMembers = DB.members.filter(m=>{
+    const rd = m.registration_date||''; return rd.slice(0,4)==String(y) && Number(rd.slice(5,7))===mo;
+  }).length;
+
+  return `
+    <div class="filter-row">
+      <select id="report-year">${years.map(yy=>`<option value="${yy}" ${yy===y?'selected':''}>${yy}</option>`).join('')}</select>
+      <select id="report-month">${MONTH_NAMES.map((mn,i)=>`<option value="${i+1}" ${i+1===mo?'selected':''}>${mn}</option>`).join('')}</select>
+      <button class="btn small" data-action="exportMonthCsv" style="margin-left:auto;">Export this month (CSV)</button>
+    </div>
+    <div class="stat-row">
+      <div class="stat-box"><div class="label">Members registered</div><div class="value">${newMembers}</div></div>
+      <div class="stat-box"><div class="label">Total payments</div><div class="value">${validPayments.length}</div></div>
+      <div class="stat-box accent"><div class="label">Total collection</div><div class="value">${fmtMoney(totalCollection)}</div></div>
+      <div class="stat-box"><div class="label">Total fees billed</div><div class="value">${fmtMoney(totalFees)}</div></div>
+      <div class="stat-box warn"><div class="label">Outstanding</div><div class="value">${fmtMoney(totalOutstanding)}</div></div>
+    </div>
+    <div class="section-title">Collection by payment mode</div>
+    <div class="stat-row">
+      ${Object.keys(byMode).map(pm=>`<div class="stat-box"><div class="label">${esc(pm)}</div><div class="value">${fmtMoney(byMode[pm])}</div></div>`).join('')}
+    </div>
+    <div class="panel"><div class="panel-head"><h3>${esc(MONTH_NAMES[mo-1])} ${y} \u2014 all transactions</h3></div>
+      <div class="panel-body">${renderPaymentsTable(payments, {showMember:true})}</div>
+    </div>
+  `;
+}
+
+function renderAnnualReport(){
+  const years = Array.from(new Set(DB.payments.map(p=>p.year).concat(DB.members.map(m=>Number((m.registration_date||'').slice(0,4))).filter(Boolean)).concat([new Date().getFullYear()]))).sort((a,b)=>b-a);
+  const y = REPORTS_ANNUAL_YEAR;
+  let annualTotal = 0;
+  const rows = MONTH_NAMES.map((mn,i)=>{
+    const mo = i+1;
+    const newMembers = DB.members.filter(m=>{ const rd=m.registration_date||''; return rd.slice(0,4)==String(y) && Number(rd.slice(5,7))===mo; }).length;
+    const payments = DB.payments.filter(p=>p.year===y && p.month===mo && !p.voided);
+    const collection = payments.reduce((s,p)=>s+Number(p.amount_paid||0),0);
+    const pending = payments.reduce((s,p)=>s+Math.max(0,p.balance||0),0);
+    annualTotal += collection;
+    return `<tr><td>${mn}</td><td class="right num">${newMembers}</td><td class="right num">${payments.length}</td><td class="right num">${fmtMoney(collection)}</td><td class="right num">${fmtMoney(pending)}</td></tr>`;
+  }).join('');
+  return `
+    <div class="filter-row">
+      <select id="report-annual-year">${years.map(yy=>`<option value="${yy}" ${yy===y?'selected':''}>${yy}</option>`).join('')}</select>
+      <button class="btn small" data-action="exportYearCsv" style="margin-left:auto;">Export ${y} (CSV)</button>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3>Annual summary \u2014 ${y}</h3></div>
+      <div class="panel-body table-wrap">
+        <table class="grid">
+          <thead><tr><th>Month</th><th class="right">New members</th><th class="right">Payments</th><th class="right">Collection</th><th class="right">Pending</th></tr></thead>
+          <tbody>${rows}</tbody>
+          <tfoot><tr><td colspan="3">Annual collection</td><td class="right num">${fmtMoney(annualTotal)}</td><td></td></tr></tfoot>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+// ---------------- Backup & Export ----------------
+function viewBackup(){
+  return `
+    <div class="panel">
+      <div class="panel-head"><h3>Export a local copy</h3></div>
+      <div class="panel-body">
+        <p class="subtle">These downloads are a point-in-time export for your own records. They are separate from the automatic Google Drive backups configured in Settings — use <strong>Settings \u2192 Backup &amp; restore</strong> to restore data.</p>
+        <div class="btn-row">
+          <button class="btn primary" data-action="exportJson">Download full export (JSON)</button>
+          <button class="btn" data-action="exportMembersCsv">Export members (CSV)</button>
+          <button class="btn" data-action="exportPaymentsCsv">Export payments (CSV)</button>
+          <button class="btn" data-action="exportExcel">Export both (Excel)</button>
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3>Database summary</h3></div>
+      <div class="panel-body stat-row" style="margin:0;">
+        <div class="stat-box"><div class="label">Members on record</div><div class="value">${DB.members.length}</div></div>
+        <div class="stat-box"><div class="label">Payment transactions</div><div class="value">${DB.payments.length}</div></div>
+        <div class="stat-box"><div class="label">Voided transactions</div><div class="value">${DB.payments.filter(p=>p.voided).length}</div></div>
+      </div>
+    </div>
+  `;
+}
+
+function downloadBlob(filename, content, mime){
+  const blob = new Blob([content], {type:mime});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 4000);
+}
+function toCsv(rows){
+  return rows.map(r=>r.map(cell=>{
+    const s = cell===undefined||cell===null ? '' : String(cell);
+    return /[",\n]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s;
+  }).join(',')).join('\r\n');
+}
+function membersToRows(){
+  const header = ['Member ID','Full Name',"Father's Name","Mother's Name",'Mobile','Address','Occupation','Registration Date','Membership Plan','Start Date','End Date','Status','Outstanding','Notes'];
+  const rows = DB.members.map(m=>[m.member_id,m.full_name,m.father_name,m.mother_name,m.mobile,m.address,m.occupation,fmtDMY(m.registration_date),m.membership_plan,fmtDMY(m.membership_start_date),fmtDMY(m.membership_end_date),computeStatus(m),memberOutstanding(m.member_id),m.notes]);
+  return [header, ...rows];
+}
+function paymentsToRows(filterFn){
+  const header = ['Receipt No','Member ID','Member Name','Payment Date','Month','Year','Plan','Fee Amount','Amount Paid','Balance','Mode','Status','Voided','Notes'];
+  let list = DB.payments;
+  if(filterFn) list = list.filter(filterFn);
+  const rows = list.map(p=>{
+    const m = getMemberByMemberId(p.member_id);
+    return [p.receipt_number,p.member_id,m?m.full_name:'',fmtDMY(p.payment_date),MONTH_NAMES[p.month-1],p.year,p.membership_plan,p.fee_amount,p.amount_paid,p.balance,p.payment_mode,p.payment_status,p.voided?'Yes':'No',p.notes];
+  });
+  return [header, ...rows];
+}
+
+// ---------------- Settings ----------------
+function viewSettings(){
+  const s = DB.settings;
+  return `
+    <form id="settings-form" class="panel">
+      <div class="panel-head"><h3>Gym details</h3></div>
+      <div class="panel-body form-grid">
+        <div class="field"><label>Gym name</label><input type="text" name="gym_name" value="${esc(s.gym_name)}"/></div>
+        <div class="field"><label>Gym mobile number</label><input type="tel" name="gym_mobile" value="${esc(s.gym_mobile)}"/></div>
+        <div class="field span2"><label>Gym address</label><textarea name="gym_address">${esc(s.gym_address)}</textarea></div>
+      </div>
+      <div class="panel-head" style="border-top:1px solid var(--line);"><h3>Defaults</h3></div>
+      <div class="panel-body form-grid">
+        <div class="field"><label>Default monthly fee (${s.currency_symbol})</label><input type="number" name="default_fee" value="${s.default_fee}"/></div>
+        <div class="field"><label>Default membership duration</label>
+          <select name="default_plan">${Object.keys(PLAN_MONTHS).map(p=>`<option ${p===s.default_plan?'selected':''}>${p}</option>`).join('')}</select>
+        </div>
+        <div class="field"><label>Receipt number prefix</label><input type="text" name="receipt_prefix" value="${esc(s.receipt_prefix)}"/></div>
+        <div class="field"><label>Expiring-soon window (days)</label><input type="number" name="expiring_soon_days" value="${s.expiring_soon_days}"/></div>
+        <div class="field"><label><input type="checkbox" name="father_name_required" style="width:auto;display:inline-block;margin-right:6px;" ${s.father_name_required?'checked':''}/>Require father's name at registration</label></div>
+        <div class="field"><label>Currency symbol</label><input type="text" name="currency_symbol" value="${esc(s.currency_symbol)}"/></div>
+      </div>
+      <div class="modal-foot" style="justify-content:flex-start;border-top:1px solid var(--line);">
+        <button type="submit" class="btn primary">Save settings</button>
+      </div>
+    </form>
+
+    <form id="account-form" class="panel">
+      <div class="panel-head"><h3>Admin account</h3><span class="subtle" style="font-size:12px;">Changing your username or password requires your current password.</span></div>
+      <div class="panel-body form-grid">
+        <div class="field"><label>Current password *</label><input type="password" name="current_password" required autocomplete="current-password"/></div>
+        <div class="field"></div>
+        <div class="field"><label>New username</label><input type="text" name="new_username" placeholder="Leave blank to keep current username" autocomplete="username"/></div>
+        <div class="field"></div>
+        <div class="field"><label>New password</label><input type="password" name="new_password" placeholder="Leave blank to keep current password" autocomplete="new-password"/></div>
+        <div class="field"><label>Confirm new password</label><input type="password" name="new_password_confirm" autocomplete="new-password"/></div>
+        <div class="field span2"><div class="hint">Minimum 10 characters, with an uppercase letter, a lowercase letter, a number, and a symbol.</div></div>
+      </div>
+      <div class="modal-foot" style="justify-content:flex-start;border-top:1px solid var(--line);">
+        <button type="submit" class="btn primary">Update account</button>
+      </div>
+    </form>
+
+    <div class="panel">
+      <div class="panel-head"><h3>Backup &amp; restore</h3></div>
+      <div class="panel-body">
+        <div class="btn-row" style="margin-bottom:14px;">
+          <span class="subtle">Google Drive:</span>
+          ${s.google_drive_connected
+            ? `<span class="badge active">Connected</span><a href="/api/backup/google-auth" class="btn small">Reconnect</a>`
+            : `<span class="badge expired">Not connected</span><a href="/api/backup/google-auth" class="btn small primary">Connect Google Drive</a>`}
+        </div>
+        <div class="btn-row">
+          <button class="btn primary" data-action="backupNow">Backup now</button>
+        </div>
+        <p class="subtle" style="font-size:12px;margin-top:10px;">The cloud database is always the live source of truth. If Google Drive is disconnected, the app keeps working normally — only backups are affected.</p>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3>Backup history</h3></div>
+      <div class="panel-body table-wrap" id="backup-history-area"><div class="empty">Loading backup history\u2026</div></div>
+    </div>
+  `;
+}
+
+// ---------------- Receipt ----------------
+function receiptHtml(p, m){
+  const s = DB.settings;
+  return `
+    <div class="receipt" id="print-area">
+      <div class="receipt-head">
+        <div>
+          <div class="gname">${esc(s.gym_name)}</div>
+          <div class="gaddr">${esc(s.gym_address)}${s.gym_mobile ? ' \u00b7 '+esc(s.gym_mobile) : ''}</div>
+        </div>
+        <div class="rmeta">
+          <div>Receipt: ${esc(p.receipt_number)}</div>
+          <div>Date: ${esc(fmtDMY(p.payment_date))}</div>
+        </div>
+      </div>
+      <div class="receipt-row"><span class="l">Member</span><span>${esc(m?m.full_name:p.member_id)} (${esc(p.member_id)})</span></div>
+      <div class="receipt-row"><span class="l">Mobile</span><span>${esc(m?m.mobile:'')}</span></div>
+      <div class="receipt-row"><span class="l">Membership period</span><span>${esc(MONTH_NAMES[p.month-1])} ${p.year} \u2014 ${esc(p.membership_plan)}</span></div>
+      <div class="receipt-row"><span class="l">Fee amount</span><span>${fmtMoney(p.fee_amount)}</span></div>
+      <div class="receipt-row"><span class="l">Amount paid</span><span>${fmtMoney(p.amount_paid)}</span></div>
+      <div class="receipt-row"><span class="l">Balance</span><span>${fmtMoney(p.balance)}</span></div>
+      <div class="receipt-row"><span class="l">Payment mode</span><span>${esc(p.payment_mode)}</span></div>
+      <div class="receipt-row"><span class="l">Status</span><span>${p.voided?'VOIDED':esc(p.payment_status)}</span></div>
+      <div class="receipt-total"><span>Amount received</span><span>${fmtMoney(p.amount_paid)}</span></div>
+      <div class="receipt-sign"><div class="line">Authorised signature</div></div>
+    </div>`;
+}
+function openReceiptModal(paymentId){
+  const p = DB.payments.find(x=>x.payment_id===paymentId);
+  if(!p){ toast('Payment not found','error'); return; }
+  const m = getMemberByMemberId(p.member_id);
+  openModal(`
+    <div class="modal-head"><h3>Receipt</h3><button class="modal-close" data-action="closeModal">&times;</button></div>
+    <div class="modal-body">${receiptHtml(p,m)}</div>
+    <div class="modal-foot">
+      <button class="btn" data-action="printReceipt">Print / Save as PDF</button>
+      <button class="btn primary" data-action="closeModal">Done</button>
+    </div>
+  `, {wide:true});
+}
+
+// ---------------- Edit payment modal ----------------
+function openEditPaymentModal(paymentId){
+  const p = DB.payments.find(x=>x.payment_id===paymentId);
+  if(!p){ toast('Payment not found','error'); return; }
+  const s = DB.settings;
+  openModal(`
+    <form id="edit-payment-form" data-pid="${esc(p.payment_id)}">
+      <div class="modal-head"><h3>Edit transaction \u2014 ${esc(p.receipt_number)}</h3><button type="button" class="modal-close" data-action="closeModal">&times;</button></div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field"><label>Payment date</label><input type="date" name="payment_date" value="${p.payment_date}"/></div>
+          <div class="field"><label>Fee amount</label><input type="number" name="fee_amount" value="${p.fee_amount}" id="ep-fee"/></div>
+          <div class="field"><label>Amount paid</label><input type="number" name="amount_paid" value="${p.amount_paid}" id="ep-paid"/></div>
+          <div class="field"><label>Payment mode</label><select name="payment_mode">${s.payment_modes.map(pm=>`<option ${pm===p.payment_mode?'selected':''}>${pm}</option>`).join('')}</select></div>
+          <div class="field span2"><label>Notes</label><textarea name="notes">${esc(p.notes)}</textarea></div>
+        </div>
+        <p class="subtle" style="font-size:11.5px;">Edits are logged with the original and new values below the transaction. This will not change any other month's records.</p>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn" data-action="closeModal">Cancel</button>
+        <button type="submit" class="btn primary">Save changes</button>
+      </div>
+    </form>
+  `);
+}
+
+// ---------------- Global search ----------------
+function globalSearchResults(q){
+  q = q.trim().toLowerCase();
+  if(!q) return [];
+  const byMember = DB.members.filter(m=>!m.archived && matchesSearch(m,q));
+  const byReceipt = DB.payments.filter(p=>(p.receipt_number||'').toLowerCase().includes(q));
+  const results = [];
+  byMember.forEach(m=>results.push({type:'member', id:m.member_id, label:`${m.full_name} \u2014 ${m.member_id}`, sub:m.mobile}));
+  byReceipt.slice(0,5).forEach(p=>{
+    const m = getMemberByMemberId(p.member_id);
+    results.push({type:'payment', id:p.member_id, label:`Receipt ${p.receipt_number}`, sub:m?m.full_name:p.member_id});
+  });
+  return results.slice(0,8);
+}
+function renderGlobalSearchDropdown(){
+  const existing = document.getElementById('global-search-dropdown');
+  if(existing) existing.remove();
+  const q = UI.globalSearch;
+  if(!q.trim()) return;
+  const results = globalSearchResults(q);
+  const input = document.getElementById('global-search-input');
+  if(!input) return;
+  const dd = document.createElement('div');
+  dd.id = 'global-search-dropdown';
+  dd.style.cssText = 'position:absolute;top:100%;left:0;right:0;background:var(--paper-raised);border:1px solid var(--line-strong);z-index:20;max-height:320px;overflow-y:auto;box-shadow:0 6px 16px rgba(0,0,0,0.12);';
+  if(!results.length){
+    dd.innerHTML = `<div style="padding:12px;color:var(--slate);font-size:13px;">No matches for "${esc(q)}"</div>`;
+  } else {
+    dd.innerHTML = results.map(r=>`
+      <div class="nav-item" style="color:var(--ink);padding:10px 14px;" data-action="nav" data-view="member-profile" data-id="${esc(r.id)}">
+        <div><div>${esc(r.label)}</div><div class="subtle" style="font-size:11px;">${esc(r.sub||'')}</div></div>
+      </div>`).join('');
+  }
+  input.parentElement.appendChild(dd);
+}
+
+// ---------------- Main render ----------------
+function render(){
+  const root = document.getElementById('root');
+  if(!SESSION.loggedIn){
+    root.innerHTML = renderLogin(SESSION.loginError);
+    wireLoginForm();
+    return;
+  }
+  let content = '';
+  switch(VIEW.name){
+    case 'dashboard': content = viewDashboard(); break;
+    case 'members': content = viewMembers(); break;
+    case 'new-registration': content = viewNewRegistration(); break;
+    case 'member-profile': PROFILE_EDIT_MODE = PROFILE_EDIT_MODE; content = viewMemberProfile(VIEW.params.id); break;
+    case 'add-payment': content = viewAddPayment(VIEW.params.id); break;
+    case 'monthly-records': content = viewMonthlyRecords(); break;
+    case 'expiring': content = viewExpiring(); break;
+    case 'pending': content = viewPending(); break;
+    case 'archived': content = viewArchived(); break;
+    case 'reports': content = viewReports(); break;
+    case 'backup': content = viewBackup(); break;
+    case 'settings': content = viewSettings(); break;
+    default: content = viewDashboard();
+  }
+  root.innerHTML = renderLayout(content);
+  wireContentHandlers();
+}
+
+// ---------------- Login wiring ----------------
+function wireLoginForm(){
+  const form = document.getElementById('login-form');
+  form.addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    const username = document.getElementById('login-username').value.trim();
+    const password = document.getElementById('login-password').value;
+    const submitBtn = form.querySelector('button[type=submit]');
+    submitBtn.disabled = true;
+    try{
+      await api('/auth/login', {method:'POST', body:{username, password}});
+      SESSION.loggedIn = true;
+      SESSION.loginError = null;
+      await loadAll();
+      navigate('dashboard');
+    }catch(err){
+      SESSION.loginError = err.message;
+      render();
+    }
+  });
+}
+
+// ---------------- Content wiring (re-run after every render) ----------------
+function wireContentHandlers(){
+  // Global search input
+  const gs = document.getElementById('global-search-input');
+  if(gs){
+    gs.addEventListener('input', debounce((e)=>{
+      UI.globalSearch = e.target.value;
+      renderGlobalSearchDropdown();
+    }, 150));
+    gs.addEventListener('focus', ()=>renderGlobalSearchDropdown());
+    document.addEventListener('click', function outsideClick(e){
+      if(!e.target.closest('.search-global')){
+        const dd = document.getElementById('global-search-dropdown');
+        if(dd) dd.remove();
+      }
+    }, {once:true});
+  }
+
+  // ---- Members filters ----
+  const msearch = document.getElementById('members-search');
+  if(msearch) msearch.addEventListener('input', debounce((e)=>{ MEMBERS_FILTER.q = e.target.value; render(); }, 200));
+  const mstatus = document.getElementById('members-filter-status');
+  if(mstatus) mstatus.addEventListener('change', (e)=>{ MEMBERS_FILTER.status = e.target.value; render(); });
+  const mplan = document.getElementById('members-filter-plan');
+  if(mplan) mplan.addEventListener('change', (e)=>{ MEMBERS_FILTER.plan = e.target.value; render(); });
+  const msort = document.getElementById('members-sort');
+  if(msort) msort.addEventListener('change', (e)=>{ MEMBERS_FILTER.sort = e.target.value; render(); });
+
+  // ---- Registration form ----
+  const regForm = document.getElementById('registration-form');
+  if(regForm){
+    const planSel = document.getElementById('reg-plan');
+    const startInp = document.getElementById('reg-start');
+    const endInp = document.getElementById('reg-end');
+    function recalcEnd(){
+      const months = PLAN_MONTHS[planSel.value];
+      if(months && startInp.value) endInp.value = addMonthsISO(startInp.value, months);
+    }
+    planSel.addEventListener('change', recalcEnd);
+    startInp.addEventListener('change', recalcEnd);
+    const mobileInp = regForm.querySelector('[name=mobile]');
+    mobileInp.addEventListener('blur', ()=>{
+      const warnBox = document.getElementById('reg-mobile-warning');
+      const num = normalizeMobile(mobileInp.value);
+      if(num && DB.members.some(m=>normalizeMobile(m.mobile)===num && !m.archived)){
+        warnBox.innerHTML = `<div class="login-err" style="margin-top:-8px;">A member with this mobile number already exists. Double check before saving a duplicate.</div>`;
+      } else {
+        warnBox.innerHTML = '';
+      }
+    });
+    regForm.addEventListener('submit', handleRegistrationSubmit);
+  }
+
+  // ---- Member edit form ----
+  const editForm = document.getElementById('member-edit-form');
+  if(editForm) editForm.addEventListener('submit', handleMemberEditSubmit);
+
+  // ---- Add payment form ----
+  const payForm = document.getElementById('payment-form');
+  if(payForm){
+    const memberSel = document.getElementById('pay-member-select');
+    const feeInp = document.getElementById('pay-fee');
+    const paidInp = document.getElementById('pay-amount');
+    const balInp = document.getElementById('pay-balance');
+    function recalcBalance(){
+      const bal = (Number(feeInp.value)||0) - (Number(paidInp.value)||0);
+      balInp.value = fmtMoney(bal);
+    }
+    feeInp.addEventListener('input', recalcBalance);
+    paidInp.addEventListener('input', recalcBalance);
+    recalcBalance();
+    if(memberSel){
+      memberSel.addEventListener('change', ()=>{
+        const ctx = document.getElementById('pay-member-context');
+        const m = getMemberByMemberId(memberSel.value);
+        ctx.innerHTML = m ? renderPayMemberContext(m) : '';
+      });
+    }
+    payForm.addEventListener('submit', handlePaymentSubmit);
+  }
+
+  // ---- Monthly records selectors ----
+  const myEl = document.getElementById('monthly-year');
+  if(myEl) myEl.addEventListener('change', (e)=>{ MONTHLY_SEL.year = Number(e.target.value); render(); });
+  const mmEl = document.getElementById('monthly-month');
+  if(mmEl) mmEl.addEventListener('change', (e)=>{ MONTHLY_SEL.month = Number(e.target.value); render(); });
+
+  // ---- Reports selectors ----
+  const ryEl = document.getElementById('report-year');
+  if(ryEl) ryEl.addEventListener('change', (e)=>{ REPORTS_MONTHLY_SEL.year = Number(e.target.value); render(); });
+  const rmEl = document.getElementById('report-month');
+  if(rmEl) rmEl.addEventListener('change', (e)=>{ REPORTS_MONTHLY_SEL.month = Number(e.target.value); render(); });
+  const rayEl = document.getElementById('report-annual-year');
+  if(rayEl) rayEl.addEventListener('change', (e)=>{ REPORTS_ANNUAL_YEAR = Number(e.target.value); render(); });
+
+  // ---- Settings form ----
+  const settingsForm = document.getElementById('settings-form');
+  if(settingsForm) settingsForm.addEventListener('submit', handleSettingsSubmit);
+
+  // ---- Admin account form (username/password change) ----
+  const accountForm = document.getElementById('account-form');
+  if(accountForm) accountForm.addEventListener('submit', handleAccountSubmit);
+
+  // ---- Backup history table (populated async since it's a separate API call) ----
+  const backupHistoryArea = document.getElementById('backup-history-area');
+  if(backupHistoryArea){
+    loadBackupHistory().then(list=>{
+      const area = document.getElementById('backup-history-area');
+      if(!area) return; // user navigated away before this resolved
+      if(!list.length){
+        area.innerHTML = `<div class="empty">No backups yet. Use "Backup now" above to create the first one.</div>`;
+        return;
+      }
+      area.innerHTML = `<table class="grid">
+        <thead><tr><th>Date</th><th>Type</th><th class="right">Size</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>${list.map(b=>`
+          <tr>
+            <td class="nowrap">${esc(fmtDateTime(b.created_at))}</td>
+            <td class="nowrap">${esc(b.type)}</td>
+            <td class="right num">${b.size_bytes?(b.size_bytes/1024).toFixed(1)+' KB':'\u2014'}</td>
+            <td class="nowrap"><span class="badge ${b.status==='success'?'active':'expired'}">${esc(b.status)}</span></td>
+            <td class="nowrap">${b.status==='success'?`<button class="btn ghost small" data-action="restoreBackup" data-bid="${esc(b.id)}">Restore</button>`:esc(b.error||'')}</td>
+          </tr>`).join('')}</tbody>
+      </table>`;
+    });
+  }
+}
+
+// ---------------- Form field helper ----------------
+function formData(form){
+  const fd = new FormData(form);
+  const obj = {};
+  fd.forEach((v,k)=>{ obj[k]=v; });
+  form.querySelectorAll('input[type=checkbox]').forEach(cb=>{ obj[cb.name] = cb.checked; });
+  return obj;
+}
+function showFieldError(form, name, message){
+  let el = form.querySelector(`[data-err-for="${name}"]`);
+  const field = form.querySelector(`[name="${name}"]`);
+  if(!field) { toast(message,'error'); return; }
+  if(!el){
+    el = document.createElement('div');
+    el.className = 'err';
+    el.setAttribute('data-err-for', name);
+    field.parentElement.appendChild(el);
+  }
+  el.textContent = message;
+}
+function clearFieldErrors(form){
+  form.querySelectorAll('.err').forEach(e=>e.remove());
+}
+
+// ---------------- Registration submit ----------------
+async function handleRegistrationSubmit(e){
+  e.preventDefault();
+  const form = e.target;
+  clearFieldErrors(form);
+  const d = formData(form);
+  let hasError = false;
+  if(!d.full_name || !d.full_name.trim()){ showFieldError(form,'full_name','Full name is required.'); hasError = true; }
+  if(!isValidIndianMobile(d.mobile)){ showFieldError(form,'mobile','Enter a valid 10-digit Indian mobile number.'); hasError = true; }
+  if(DB.settings.father_name_required && (!d.father_name || !d.father_name.trim())){ showFieldError(form,'father_name',"Father's name is required."); hasError = true; }
+  const fee = Number(d.fee_amount)||0;
+  const paid = Number(d.amount_paid)||0;
+  if(fee<0){ showFieldError(form,'fee_amount','Fee cannot be negative.'); hasError = true; }
+  if(paid<0){ showFieldError(form,'amount_paid','Amount paid cannot be negative.'); hasError = true; }
+  if(paid>fee){ showFieldError(form,'amount_paid','Amount paid should not exceed the fee.'); hasError = true; }
+  if(d.membership_start_date && d.membership_end_date && d.membership_end_date < d.membership_start_date){
+    showFieldError(form,'membership_end_date','End date cannot be before start date.'); hasError = true;
+  }
+  if(hasError) return;
+
+  confirmAction('Are you sure you want to save this registration?', async ()=>{
+    const submitBtn = form.querySelector('button[type=submit]');
+    submitBtn.disabled = true;
+    let member, paymentSaved = null;
+    try{
+      member = await api('/members', {method:'POST', body:{
+        full_name: d.full_name.trim(), father_name: (d.father_name||'').trim(), mother_name: (d.mother_name||'').trim(),
+        mobile: d.mobile, address: (d.address||'').trim(), occupation: d.occupation||'Other',
+        registration_date: d.registration_date || todayISO(),
+        membership_start_date: d.membership_start_date || todayISO(),
+        membership_end_date: d.membership_end_date || todayISO(),
+        membership_plan: d.membership_plan || 'Monthly', notes: (d.notes||'').trim(),
+      }});
+      if(paid>0 || fee>0){
+        const paymentDate = d.registration_date || todayISO();
+        const dt = new Date(paymentDate+'T00:00:00');
+        paymentSaved = await api('/payments', {method:'POST', body:{
+          member_id: member.member_id, payment_date: paymentDate,
+          payment_month: dt.getMonth()+1, payment_year: dt.getFullYear(),
+          membership_plan: member.membership_plan, fee_amount: fee, amount_paid: paid,
+          payment_mode: d.payment_mode || 'Cash', notes: 'Initial registration payment',
+        }});
+      }
+    }catch(err){
+      submitBtn.disabled = false;
+      toast(err.message, 'error');
+      return;
+    }
+    await loadAll();
+    toast('Member registered successfully.', 'success');
+    openModal(`
+      <div class="modal-head"><h3>Registration successful</h3><button class="modal-close" data-action="closeModal">&times;</button></div>
+      <div class="modal-body">
+        <p><strong>${esc(member.full_name)}</strong> has been registered as <span class="mono">${esc(member.member_id)}</span>.</p>
+        ${paymentSaved ? `<p>Receipt ${esc(paymentSaved.receipt_number)} recorded for ${fmtMoney(paid)}.</p>` : ''}
+      </div>
+      <div class="modal-foot">
+        ${paymentSaved ? `<button class="btn" data-action="viewReceipt" data-pid="${esc(paymentSaved.payment_id)}">Print receipt</button>` : ''}
+        <button class="btn" data-action="closeModal" data-then-view="member-profile" data-then-id="${esc(member.member_id)}">View member</button>
+        <button class="btn primary" data-action="closeModal" data-then-view="new-registration">Register another</button>
+      </div>
+    `);
+  }, {confirmLabel:'Save registration'});
+}
+
+// ---------------- Member edit submit ----------------
+async function handleMemberEditSubmit(e){
+  e.preventDefault();
+  const form = e.target;
+  clearFieldErrors(form);
+  const memberId = form.getAttribute('data-id');
+  const m = getMemberByMemberId(memberId);
+  if(!m){ toast('Member not found','error'); return; }
+  const d = formData(form);
+  let hasError = false;
+  if(!d.full_name || !d.full_name.trim()){ showFieldError(form,'full_name','Full name is required.'); hasError = true; }
+  if(!isValidIndianMobile(d.mobile)){ showFieldError(form,'mobile','Enter a valid 10-digit Indian mobile number.'); hasError = true; }
+  if(d.membership_start_date && d.membership_end_date && d.membership_end_date < d.membership_start_date){
+    showFieldError(form,'membership_end_date','End date cannot be before start date.'); hasError = true;
+  }
+  if(hasError) return;
+  try{
+    await api('/members/'+encodeURIComponent(memberId), {method:'PUT', body:{
+      full_name: d.full_name.trim(), father_name:(d.father_name||'').trim(), mother_name:(d.mother_name||'').trim(),
+      mobile: d.mobile, address:(d.address||'').trim(), occupation: d.occupation,
+      registration_date: d.registration_date, membership_plan: d.membership_plan,
+      manual_status: d.manual_status||'', membership_start_date: d.membership_start_date,
+      membership_end_date: d.membership_end_date, notes:(d.notes||'').trim(),
+    }});
+  }catch(err){ toast(err.message, 'error'); return; }
+  await loadAll();
+  PROFILE_EDIT_MODE = false;
+  toast('Member details updated.', 'success');
+  render();
+}
+
+// ---------------- Payment submit ----------------
+async function handlePaymentSubmit(e){
+  e.preventDefault();
+  const form = e.target;
+  clearFieldErrors(form);
+  const memberSel = document.getElementById('pay-member-select');
+  const memberId = memberSel ? memberSel.value : (VIEW.params.id||'');
+  const m = getMemberByMemberId(memberId);
+  if(!m){ toast('Please select a member.', 'error'); return; }
+  const d = formData(form);
+  const fee = Number(d.fee_amount)||0;
+  const paid = Number(d.amount_paid)||0;
+  let hasError = false;
+  if(fee<0){ showFieldError(form,'fee_amount','Fee cannot be negative.'); hasError = true; }
+  if(paid<0){ showFieldError(form,'amount_paid','Amount paid cannot be negative.'); hasError = true; }
+  if(paid>fee){ showFieldError(form,'amount_paid','Amount paid should not exceed the fee amount.'); hasError = true; }
+  if(!d.payment_date){ showFieldError(form,'payment_date','Payment date is required.'); hasError = true; }
+  if(hasError) return;
+
+  confirmAction(`Save this payment of ${fmtMoney(paid)} for ${m.full_name}?`, async ()=>{
+    const submitBtn = form.querySelector('button[type=submit]');
+    submitBtn.disabled = true;
+    let payment;
+    try{
+      payment = await api('/payments', {method:'POST', body:{
+        member_id: m.member_id, payment_date: d.payment_date,
+        payment_month: Number(d.pay_month), payment_year: Number(d.pay_year),
+        membership_plan: d.membership_plan, fee_amount: fee, amount_paid: paid,
+        payment_mode: d.payment_mode, notes: (d.notes||'').trim(),
+        extend_membership: !!d.extend_membership,
+      }});
+    }catch(err){
+      submitBtn.disabled = false;
+      toast(err.message, 'error');
+      return;
+    }
+    await loadAll();
+    toast('Payment recorded successfully.', 'success');
+    openModal(`
+      <div class="modal-head"><h3>Payment saved</h3><button class="modal-close" data-action="closeModal">&times;</button></div>
+      <div class="modal-body"><p>Receipt <span class="mono">${esc(payment.receipt_number)}</span> recorded for <strong>${esc(m.full_name)}</strong> \u2014 ${fmtMoney(paid)}.</p></div>
+      <div class="modal-foot">
+        <button class="btn" data-action="viewReceipt" data-pid="${esc(payment.payment_id)}">Print receipt</button>
+        <button class="btn primary" data-action="closeModal" data-then-view="member-profile" data-then-id="${esc(m.member_id)}">View member</button>
+      </div>
+    `);
+  }, {confirmLabel:'Save payment'});
+}
+
+// ---------------- Void / Edit payment ----------------
+function voidPayment(paymentId){
+  const p = DB.payments.find(x=>x.payment_id===paymentId);
+  if(!p) return;
+  confirmAction('This will mark the financial transaction as cancelled. The record is kept for history but excluded from totals. Continue?', async ()=>{
+    try{
+      await api('/payments/'+encodeURIComponent(paymentId), {method:'PATCH', body:{voided:true}});
+    }catch(err){ toast(err.message, 'error'); return; }
+    await loadAll();
+    toast('Transaction voided.', 'success');
+    render();
+  }, {danger:true, confirmLabel:'Void transaction'});
+}
+async function saveEditedPayment(form){
+  const pid = form.getAttribute('data-pid');
+  const p = DB.payments.find(x=>x.payment_id===pid);
+  if(!p) return;
+  const d = formData(form);
+  const newFee = Number(d.fee_amount)||0;
+  const newPaid = Number(d.amount_paid)||0;
+  if(newPaid>newFee){ toast('Amount paid should not exceed the fee amount.', 'error'); return; }
+  try{
+    await api('/payments/'+encodeURIComponent(pid), {method:'PUT', body:{
+      payment_date: d.payment_date, fee_amount: newFee, amount_paid: newPaid,
+      payment_mode: d.payment_mode, notes: (d.notes||'').trim(),
+    }});
+  }catch(err){ toast(err.message, 'error'); return; }
+  await loadAll();
+  closeModal();
+  toast('Transaction updated.', 'success');
+  render();
+}
+
+// ---------------- Archive / restore member ----------------
+function archiveMember(memberId){
+  confirmAction('Are you sure you want to archive this member? They will be hidden from the active list but their history is preserved.', async ()=>{
+    try{
+      await api('/members/'+encodeURIComponent(memberId), {method:'PATCH', body:{archived:true}});
+    }catch(err){ toast(err.message, 'error'); return; }
+    await loadAll();
+    toast('Member archived.', 'success');
+    navigate('members');
+  }, {confirmLabel:'Archive member'});
+}
+async function restoreMember(memberId){
+  try{
+    await api('/members/'+encodeURIComponent(memberId), {method:'PATCH', body:{archived:false}});
+  }catch(err){ toast(err.message, 'error'); return; }
+  await loadAll();
+  toast('Member restored to active list.', 'success');
+  render();
+}
+
+// ---------------- Settings submit ----------------
+async function handleSettingsSubmit(e){
+  e.preventDefault();
+  const form = e.target;
+  const d = formData(form);
+  try{
+    await api('/settings', {method:'PUT', body:{
+      gym_name: d.gym_name, gym_mobile: d.gym_mobile, gym_address: d.gym_address,
+      default_fee: Number(d.default_fee)||0, default_plan: d.default_plan,
+      receipt_prefix: d.receipt_prefix || 'RCPT-', expiring_soon_days: Number(d.expiring_soon_days)||7,
+      father_name_required: !!d.father_name_required, currency_symbol: d.currency_symbol || '\u20B9',
+    }});
+  }catch(err){ toast(err.message, 'error'); return; }
+  await loadAll();
+  toast('Settings saved.', 'success');
+  render();
+}
+
+// ---------------- Admin account submit (username/password) ----------------
+async function handleAccountSubmit(e){
+  e.preventDefault();
+  const form = e.target;
+  clearFieldErrors(form);
+  const d = formData(form);
+  if(!d.current_password){ toast('Current password is required to make this change.', 'error'); return; }
+  if(d.new_password || d.new_password_confirm){
+    if(d.new_password !== d.new_password_confirm){ toast('New password and confirmation do not match.', 'error'); return; }
+  }
+  try{
+    await api('/settings/account', {method:'POST', body:{
+      currentPassword: d.current_password,
+      newUsername: d.new_username ? d.new_username.trim() : undefined,
+      newPassword: d.new_password || undefined,
+      newPasswordConfirm: d.new_password_confirm || undefined,
+    }});
+  }catch(err){ toast(err.message, 'error'); return; }
+  form.reset();
+  toast('Admin account updated.', 'success');
+}
+
+// ---------------- Backup & Restore actions ----------------
+async function runBackupNow(){
+  toast('Starting backup…');
+  try{
+    const result = await api('/backup/create', {method:'POST', body:{type:'manual'}});
+    toast(result.message || 'Backup completed successfully.', 'success');
+  }catch(err){ toast(err.message, 'error'); }
+  render();
+}
+async function loadBackupHistory(){
+  try{ return await api('/backup/list'); }catch(e){ return []; }
+}
+function restoreBackupFlow(backupId){
+  openModal(`
+    <div class="modal-head"><h3>Restore backup</h3><button class="modal-close" data-action="closeModal">&times;</button></div>
+    <div class="modal-body">
+      <p>Restoring this backup will replace current application data with the selected backup. A safety backup of the current database will be created before restoration.</p>
+      <div class="field"><label>Confirm your current password</label><input type="password" id="restore-confirm-password" /></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-action="closeModal">Cancel</button>
+      <button class="btn danger" id="confirm-restore-btn">Restore backup</button>
+    </div>
+  `, {persistent:true});
+  document.getElementById('confirm-restore-btn').addEventListener('click', async ()=>{
+    const pw = document.getElementById('restore-confirm-password').value;
+    if(!pw){ toast('Password is required.', 'error'); return; }
+    try{
+      const result = await api('/backup/restore', {method:'POST', body:{backupId, currentPassword: pw}});
+      closeModal();
+      toast(`Restore complete — ${result.restored.members} members, ${result.restored.payments} payments.`, 'success');
+      await loadAll();
+      navigate('dashboard');
+    }catch(err){ toast(err.message, 'error'); }
+  });
+}
+
+// ---------------- Export / Import ----------------
+function exportJsonBackup(){
+  const payload = { exported_at:new Date().toISOString(), members:DB.members, payments:DB.payments, settings:DB.settings, counters:DB.counters, version:1 };
+  downloadBlob(`ledger-backup-${todayISO()}.json`, JSON.stringify(payload,null,2), 'application/json');
+  toast('Backup downloaded.', 'success');
+}
+function exportMembersCsvFile(){
+  downloadBlob(`members-${todayISO()}.csv`, toCsv(membersToRows()), 'text/csv');
+}
+function exportPaymentsCsvFile(){
+  downloadBlob(`payments-${todayISO()}.csv`, toCsv(paymentsToRows()), 'text/csv');
+}
+function exportExcelFile(){
+  if(typeof XLSX === 'undefined'){ toast('Excel export library did not load. Try CSV export instead.', 'error'); return; }
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(membersToRows()), 'Members');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(paymentsToRows()), 'Payments');
+  XLSX.writeFile(wb, `ledger-export-${todayISO()}.xlsx`);
+}
+function exportMonthCsvFile(){
+  const y = REPORTS_MONTHLY_SEL.year, mo = REPORTS_MONTHLY_SEL.month;
+  downloadBlob(`payments-${MONTH_NAMES[mo-1]}-${y}.csv`, toCsv(paymentsToRows(p=>p.year===y && p.month===mo)), 'text/csv');
+}
+function exportYearCsvFile(){
+  const y = REPORTS_ANNUAL_YEAR;
+  downloadBlob(`payments-${y}.csv`, toCsv(paymentsToRows(p=>p.year===y)), 'text/csv');
+}
+// Local-file restore was removed: with data now in Postgres, restoring must go through
+// /api/backup/restore (see restoreBackupFlow above), which does re-auth + a safety backup
+// first. There is no longer a client-side DB object it would be safe to overwrite directly.
+
+// ---------------- Global click delegation ----------------
+function handleGlobalClick(e){
+  const t = e.target.closest('[data-action]');
+  if(!t) return;
+  const action = t.getAttribute('data-action');
+  switch(action){
+    case 'nav':
+      e.preventDefault();
+      navigate(t.getAttribute('data-view'), {
+        id: t.getAttribute('data-id')||undefined,
+        tab: t.getAttribute('data-tab')||undefined,
+        status: t.getAttribute('data-status')||undefined,
+      });
+      if(t.getAttribute('data-view')==='expiring' && t.getAttribute('data-tab')) EXPIRING_TAB = t.getAttribute('data-tab');
+      if(t.getAttribute('data-view')==='members' && t.getAttribute('data-status')) MEMBERS_FILTER.status = t.getAttribute('data-status');
+      if(t.getAttribute('data-view')==='member-profile') PROFILE_EDIT_MODE = false;
+      render();
+      break;
+    case 'toggleSidebar':
+      UI.sidebarOpen = !UI.sidebarOpen;
+      render();
+      break;
+    case 'logout':
+      confirmAction('Log out of the administrator session?', async ()=>{
+        try{ await api('/auth/logout', {method:'POST'}); }catch(e){}
+        SESSION.loggedIn = false;
+        render();
+      }, {confirmLabel:'Log out'});
+      break;
+    case 'closeModal': {
+      const thenView = t.getAttribute('data-then-view');
+      closeModal();
+      if(thenView) navigate(thenView, { id: t.getAttribute('data-then-id')||undefined });
+      break;
+    }
+    case 'viewReceipt': openReceiptModal(t.getAttribute('data-pid')); break;
+    case 'printReceipt': window.print(); break;
+    case 'editPayment': openEditPaymentModal(t.getAttribute('data-pid')); break;
+    case 'voidPayment': voidPayment(t.getAttribute('data-pid')); break;
+    case 'archiveMember': archiveMember(t.getAttribute('data-id')); break;
+    case 'restoreMember': restoreMember(t.getAttribute('data-id')); break;
+    case 'toggleProfileEdit': PROFILE_EDIT_MODE = !PROFILE_EDIT_MODE; render(); break;
+    case 'expiringTab': EXPIRING_TAB = t.getAttribute('data-tab'); render(); break;
+    case 'reportsTab': REPORTS_TAB = t.getAttribute('data-tab'); render(); break;
+    case 'exportJson': exportJsonBackup(); break;
+    case 'exportMembersCsv': exportMembersCsvFile(); break;
+    case 'exportPaymentsCsv': exportPaymentsCsvFile(); break;
+    case 'exportExcel': exportExcelFile(); break;
+    case 'exportMonthCsv': exportMonthCsvFile(); break;
+    case 'exportYearCsv': exportYearCsvFile(); break;
+    case 'backupNow': runBackupNow(); break;
+    case 'restoreBackup': restoreBackupFlow(t.getAttribute('data-bid')); break;
+  }
+}
+document.addEventListener('click', handleGlobalClick);
+document.addEventListener('submit', (e)=>{
+  if(e.target && e.target.id==='edit-payment-form'){
+    e.preventDefault();
+    saveEditedPayment(e.target);
+  }
+});
+
+// ---------------- Init ----------------
+async function init(){
+  document.getElementById('root').innerHTML = `<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;color:#7E9089;background:#16211D;font-family:var(--mono);font-size:13px;">Loading register\u2026</div>`;
+  try{
+    const session = await api('/auth/session');
+    SESSION.loggedIn = !!session.loggedIn;
+  }catch(e){
+    SESSION.loggedIn = false;
+  }
+  if(SESSION.loggedIn){
+    try{
+      await loadAll();
+    }catch(e){
+      // Session existed but data couldn't be fetched (e.g. DB unreachable) — show the
+      // dashboard anyway with an empty state rather than getting stuck on the loader,
+      // and surface the real error instead of pretending everything loaded.
+      toast(e.message, 'error');
+    }
+  }
+  render();
+}
+init();
+</script>
+</body>
+</html>
