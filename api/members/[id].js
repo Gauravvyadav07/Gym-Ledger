@@ -1,10 +1,7 @@
 const { sql } = require('../../lib/db');
 const { withAuth } = require('../../lib/auth');
 const { logAction } = require('../../lib/audit');
-
-function isValidMobile(m) {
-  return /^[6-9]\d{9}$/.test(String(m || '').replace(/\D/g, '').slice(-10));
-}
+const { isValidMobile, normalizeMobile } = require('../../lib/validators');
 
 module.exports = withAuth(async (req, res) => {
   const memberId = req.query.id; // this is the human member_id, e.g. GYM-0004
@@ -23,7 +20,7 @@ module.exports = withAuth(async (req, res) => {
     if (d.membership_start_date && d.membership_end_date && d.membership_end_date < d.membership_start_date) {
       return res.status(400).json({ error: 'End date cannot be before start date.' });
     }
-    const mobile = String(d.mobile).replace(/\D/g, '').slice(-10);
+    const mobile = normalizeMobile(d.mobile);
     const updated = await sql`
       UPDATE members SET
         full_name = ${d.full_name.trim()}, father_name = ${d.father_name || ''}, mother_name = ${d.mother_name || ''},

@@ -1,10 +1,7 @@
 const { sql } = require('../../lib/db');
 const { withAuth } = require('../../lib/auth');
 const { logAction } = require('../../lib/audit');
-
-function isValidMobile(m) {
-  return /^[6-9]\d{9}$/.test(String(m || '').replace(/\D/g, '').slice(-10));
-}
+const { isValidMobile, normalizeMobile } = require('../../lib/validators');
 
 module.exports = withAuth(async (req, res) => {
   if (req.method === 'GET') {
@@ -25,7 +22,7 @@ module.exports = withAuth(async (req, res) => {
     const seqRows = await sql`UPDATE app_settings SET member_seq = member_seq + 1 WHERE id = true RETURNING member_seq`;
     const memberIdStr = 'GYM-' + String(seqRows[0].member_seq).padStart(4, '0');
 
-    const mobile = String(d.mobile).replace(/\D/g, '').slice(-10);
+    const mobile = normalizeMobile(d.mobile);
     const inserted = await sql`
       INSERT INTO members (member_id, full_name, father_name, mother_name, mobile, address, occupation,
         registration_date, membership_start_date, membership_end_date, membership_plan, manual_status, notes)

@@ -1,13 +1,7 @@
 const { sql } = require('../../lib/db');
 const { withAuth } = require('../../lib/auth');
 const { logAction } = require('../../lib/audit');
-
-function paymentStatusFor(fee, paid) {
-  fee = Number(fee) || 0; paid = Number(paid) || 0;
-  if (paid <= 0) return 'Pending';
-  if (paid < fee) return 'Partially Paid';
-  return 'Paid';
-}
+const { paymentStatusFor } = require('../../lib/validators');
 
 module.exports = withAuth(async (req, res) => {
   const paymentId = req.query.id;

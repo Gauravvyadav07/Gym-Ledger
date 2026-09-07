@@ -6,7 +6,11 @@
   "scripts": {
     "dev": "vercel dev",
     "migrate": "node db/migrate.js",
-    "import-backup": "node db/import-backup.js"
+    "import-backup": "node db/import-backup.js",
+    "test": "jest"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0"
   },
   "dependencies": {
     "@neondatabase/serverless": "^0.9.0",
