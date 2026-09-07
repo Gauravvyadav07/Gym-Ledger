@@ -51,16 +51,8 @@ async function handleBootstrap(req, res) {
   res.status(201).json({ ok: true });
 }
 
-function getAction(req) {
-  // Parse the path ourselves rather than relying on req.query.action, since that
-  // wasn't reliably populated for this optional-catch-all route in testing.
-  const path = (req.url || '').split('?')[0];
-  const segments = path.split('/').filter(Boolean); // ['api','auth','login']
-  return segments[2]; // after 'api' and 'auth'
-}
-
 module.exports = async (req, res) => {
-  const action = getAction(req);
+  const action = (req.query.action || [])[0];
   switch (action) {
     case 'login': return handleLogin(req, res);
     case 'logout': return handleLogout(req, res);

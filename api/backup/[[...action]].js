@@ -168,14 +168,8 @@ async function handleCron(req, res) {
   }
 }
 
-function getAction(req) {
-  const path = (req.url || '').split('?')[0];
-  const segments = path.split('/').filter(Boolean); // ['api','backup','create']
-  return segments[2];
-}
-
 module.exports = async (req, res) => {
-  const action = getAction(req);
+  const action = (req.query.action || [])[0];
   switch (action) {
     case 'create': return handleCreate(req, res);
     case 'list': return handleList(req, res);
