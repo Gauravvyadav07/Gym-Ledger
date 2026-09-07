@@ -64,8 +64,14 @@ async function handleAccount(req, res) {
   res.status(200).json({ ok: true });
 }
 
+function getAction(req) {
+  const path = (req.url || '').split('?')[0];
+  const segments = path.split('/').filter(Boolean); // ['api','settings'] or ['api','settings','account']
+  return segments[2]; // undefined for plain /api/settings
+}
+
 module.exports = withAuth(async (req, res) => {
-  const action = (req.query.action || [])[0];
+  const action = getAction(req);
   if (!action) return handleAppSettings(req, res);
   if (action === 'account') return handleAccount(req, res);
   res.status(404).json({ error: 'Not found.' });
