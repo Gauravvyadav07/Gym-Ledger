@@ -1,7 +1,7 @@
 const { sql } = require('../../lib/db');
 const { withAuth } = require('../../lib/auth');
 const { logAction } = require('../../lib/audit');
-const { isValidMobile, normalizeMobile } = require('../../lib/validators');
+const { isValidMobile, normalizeMobile, isValidEmail } = require('../../lib/validators');
 
 module.exports = withAuth(async (req, res) => {
   if (req.method === 'GET') {
@@ -13,6 +13,7 @@ module.exports = withAuth(async (req, res) => {
     const d = req.body || {};
     if (!d.full_name || !d.full_name.trim()) return res.status(400).json({ error: 'Full name is required.' });
     if (!isValidMobile(d.mobile)) return res.status(400).json({ error: 'Enter a valid 10-digit Indian mobile number.' });
+    if (!isValidEmail(d.email)) return res.status(400).json({ error: 'Enter a valid email address, or leave it blank.' });
     if (d.membership_start_date && d.membership_end_date && d.membership_end_date < d.membership_start_date) {
       return res.status(400).json({ error: 'End date cannot be before start date.' });
     }
@@ -24,10 +25,10 @@ module.exports = withAuth(async (req, res) => {
 
     const mobile = normalizeMobile(d.mobile);
     const inserted = await sql`
-      INSERT INTO members (member_id, full_name, father_name, mother_name, mobile, address, occupation,
+      INSERT INTO members (member_id, full_name, father_name, mother_name, mobile, email, photo_url, address, occupation,
         registration_date, membership_start_date, membership_end_date, membership_plan, manual_status, notes)
       VALUES (${memberIdStr}, ${d.full_name.trim()}, ${d.father_name || ''}, ${d.mother_name || ''}, ${mobile},
-        ${d.address || ''}, ${d.occupation || 'Other'}, ${d.registration_date || null},
+        ${(d.email || '').trim() || null}, ${d.photo_url || null}, ${d.address || ''}, ${d.occupation || 'Other'}, ${d.registration_date || null},
         ${d.membership_start_date || null}, ${d.membership_end_date || null}, ${d.membership_plan || 'Monthly'},
         '', ${d.notes || ''})
       RETURNING *`;

@@ -709,7 +709,10 @@ function renderMembersTable(members, opts){
     const outstanding = memberOutstanding(m.member_id);
     return `<tr>
       <td class="mono nowrap">${esc(m.member_id)}</td>
-      <td><a href="#" data-action="nav" data-view="member-profile" data-id="${esc(m.member_id)}">${esc(m.full_name)}</a></td>
+      <td><div style="display:flex;align-items:center;gap:8px;">
+        ${m.photo_url ? `<img src="${esc(m.photo_url)}" style="width:26px;height:26px;border-radius:50%;object-fit:cover;flex:none;"/>` : ''}
+        <a href="#" data-action="nav" data-view="member-profile" data-id="${esc(m.member_id)}">${esc(m.full_name)}</a>
+      </div></td>
       <td class="mono nowrap">${esc(m.mobile)}</td>
       <td class="nowrap">${esc(m.membership_plan)}</td>
       <td class="nowrap">${esc(fmtDMY(m.membership_start_date))}</td>
@@ -783,10 +786,14 @@ function viewNewRegistration(prefill){
     <form id="registration-form" class="panel">
       <div class="panel-head"><h3>New member registration</h3><span class="subtle mono" style="font-size:12px;">Next ID: GYM-${String(DB.counters.memberSeq+1).padStart(4,'0')}</span></div>
       <div class="panel-body">
-        <div class="section-title" style="margin-top:0;">Personal information</div>
+        <div class="section-title" style="margin-top:0;">Member photo</div>
+        ${renderPhotoCapture('reg', '')}
+
+        <div class="section-title">Personal information</div>
         <div class="form-grid">
           <div class="field"><label>Full name *</label><input type="text" name="full_name" required /></div>
           <div class="field"><label>Mobile number *</label><input type="tel" name="mobile" placeholder="10-digit mobile number" required maxlength="10"/></div>
+          <div class="field"><label>Email (for renewal/payment reminders)</label><input type="email" name="email" placeholder="member@example.com"/></div>
           <div class="field"><label>Father's name ${s.father_name_required?'*':''}</label><input type="text" name="father_name" ${s.father_name_required?'required':''}/></div>
           <div class="field"><label>Mother's name</label><input type="text" name="mother_name" /></div>
           <div class="field span2"><label>Address</label><textarea name="address" placeholder="Complete residential address"></textarea></div>
@@ -836,7 +843,10 @@ function viewMemberProfile(memberId){
   const infoBlock = PROFILE_EDIT_MODE ? renderMemberEditForm(m) : `
     <div class="panel">
       <div class="panel-head">
-        <h3>${esc(m.full_name)} <span class="mono subtle" style="font-size:12px;font-weight:400;">${esc(m.member_id)}</span></h3>
+        <div style="display:flex;align-items:center;gap:12px;">
+          ${m.photo_url ? `<img src="${esc(m.photo_url)}" style="width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none;"/>` : ''}
+          <h3>${esc(m.full_name)} <span class="mono subtle" style="font-size:12px;font-weight:400;">${esc(m.member_id)}</span></h3>
+        </div>
         <div class="btn-row">
           <span class="badge ${badgeClassForStatus(status)}">${status}</span>
           ${isExpiringSoon(m)?'<span class="badge suspended">Expiring soon</span>':''}
@@ -847,6 +857,7 @@ function viewMemberProfile(memberId){
       </div>
       <div class="panel-body form-grid" style="font-size:13.5px;">
         <div><div class="subtle" style="font-size:11px;">Father's name</div>${esc(m.father_name)||'\u2014'}</div>
+        <div><div class="subtle" style="font-size:11px;">Email</div>${esc(m.email)||'\u2014'}</div>
         <div><div class="subtle" style="font-size:11px;">Mother's name</div>${esc(m.mother_name)||'\u2014'}</div>
         <div><div class="subtle" style="font-size:11px;">Mobile</div><span class="mono">${esc(m.mobile)}</span></div>
         <div><div class="subtle" style="font-size:11px;">Occupation</div>${esc(m.occupation)||'\u2014'}</div>
@@ -881,10 +892,14 @@ function renderMemberEditForm(m){
       <span class="subtle" style="font-size:12px;">Editing details does not change past payment records.</span>
     </div>
     <div class="panel-body">
-      <div class="section-title" style="margin-top:0;">Personal information</div>
+      <div class="section-title" style="margin-top:0;">Member photo</div>
+      ${renderPhotoCapture('edit', m.photo_url)}
+
+      <div class="section-title">Personal information</div>
       <div class="form-grid">
         <div class="field"><label>Full name *</label><input type="text" name="full_name" value="${esc(m.full_name)}" required/></div>
         <div class="field"><label>Mobile number *</label><input type="tel" name="mobile" value="${esc(m.mobile)}" maxlength="10" required/></div>
+        <div class="field"><label>Email (for renewal/payment reminders)</label><input type="email" name="email" value="${esc(m.email)}" placeholder="member@example.com"/></div>
         <div class="field"><label>Father's name</label><input type="text" name="father_name" value="${esc(m.father_name)}"/></div>
         <div class="field"><label>Mother's name</label><input type="text" name="mother_name" value="${esc(m.mother_name)}"/></div>
         <div class="field span2"><label>Address</label><textarea name="address">${esc(m.address)}</textarea></div>
@@ -962,6 +977,67 @@ function viewAddPayment(memberId){
     </form>
   `;
 }
+// prefix distinguishes registration ('reg') from edit ('edit') forms sharing this markup on the same page structure.
+function renderPhotoCapture(prefix, existingUrl){
+  return `
+    <div class="field" style="display:flex;align-items:center;gap:16px;">
+      <div id="${prefix}-photo-preview-wrap" style="width:96px;height:96px;border-radius:50%;overflow:hidden;background:var(--paper);border:1px solid var(--line-strong);display:flex;align-items:center;justify-content:center;flex:none;">
+        ${existingUrl ? `<img id="${prefix}-photo-preview" src="${esc(existingUrl)}" style="width:100%;height:100%;object-fit:cover;"/>` : `<span id="${prefix}-photo-preview" class="subtle" style="font-size:11px;">No photo</span>`}
+      </div>
+      <div>
+        <input type="file" accept="image/*" capture="user" id="${prefix}-photo-input" style="display:none"/>
+        <button type="button" class="btn small" data-action="triggerPhotoInput" data-prefix="${prefix}">Take / choose photo</button>
+        ${existingUrl ? `<button type="button" class="btn small ghost" data-action="removePhoto" data-prefix="${prefix}">Remove</button>` : ''}
+        <div class="subtle" id="${prefix}-photo-status" style="font-size:11px;margin-top:4px;"></div>
+        <input type="hidden" name="photo_url" id="${prefix}-photo-url" value="${esc(existingUrl||'')}"/>
+      </div>
+    </div>`;
+}
+
+// Resizes the picked image client-side (max 640px on the longest side, JPEG ~0.8 quality)
+// before it ever leaves the browser — keeps uploads small and fast on a gym-floor connection.
+function resizeImageFile(file){
+  return new Promise((resolve, reject)=>{
+    const reader = new FileReader();
+    reader.onerror = ()=>reject(new Error('Could not read the selected file.'));
+    reader.onload = ()=>{
+      const img = new Image();
+      img.onerror = ()=>reject(new Error('Could not read the selected image.'));
+      img.onload = ()=>{
+        const maxDim = 640;
+        let {width, height} = img;
+        if(width > height && width > maxDim){ height = Math.round(height*(maxDim/width)); width = maxDim; }
+        else if(height > maxDim){ width = Math.round(width*(maxDim/height)); height = maxDim; }
+        const canvas = document.createElement('canvas');
+        canvas.width = width; canvas.height = height;
+        canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', 0.8));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function handlePhotoFileSelected(prefix, file, memberId){
+  const statusEl = document.getElementById(prefix+'-photo-status');
+  const previewWrap = document.getElementById(prefix+'-photo-preview-wrap');
+  const urlInput = document.getElementById(prefix+'-photo-url');
+  if(!file) return;
+  try{
+    statusEl.textContent = 'Preparing photo…';
+    const dataUrl = await resizeImageFile(file);
+    previewWrap.innerHTML = `<img id="${prefix}-photo-preview" src="${dataUrl}" style="width:100%;height:100%;object-fit:cover;"/>`;
+    statusEl.textContent = 'Uploading…';
+    const result = await api('/upload/photo', {method:'POST', body:{image: dataUrl, memberId: memberId||undefined}});
+    urlInput.value = result.url;
+    statusEl.textContent = 'Photo attached.';
+  }catch(err){
+    statusEl.textContent = '';
+    toast(err.message || 'Could not upload photo.', 'error');
+  }
+}
+
 function renderPayMemberContext(m){
   const outstanding = memberOutstanding(m.member_id);
   return `<div class="panel" style="background:var(--paper);margin:10px 0 4px;">
@@ -1167,6 +1243,16 @@ function paymentsToRows(filterFn){
 function viewSettings(){
   const s = DB.settings;
   return `
+    <div class="panel">
+      <div class="panel-head"><h3>Email reminders</h3></div>
+      <div class="panel-body">
+        <p class="subtle">Members with an email on file get an automatic reminder when their membership is expiring soon or they have an outstanding balance — sent once daily, and at most once every 3 days per member. Add or edit a member's email under their profile.</p>
+        <div class="btn-row">
+          <button class="btn primary" data-action="sendRemindersNow">Send reminders now</button>
+        </div>
+        <div id="reminders-result"></div>
+      </div>
+    </div>
     <form id="settings-form" class="panel">
       <div class="panel-head"><h3>Gym details</h3></div>
       <div class="panel-body form-grid">
@@ -1432,11 +1518,17 @@ function wireContentHandlers(){
       }
     });
     regForm.addEventListener('submit', handleRegistrationSubmit);
+    const regPhotoInput = document.getElementById('reg-photo-input');
+    if(regPhotoInput) regPhotoInput.addEventListener('change', (e)=>handlePhotoFileSelected('reg', e.target.files[0]));
   }
 
   // ---- Member edit form ----
   const editForm = document.getElementById('member-edit-form');
-  if(editForm) editForm.addEventListener('submit', handleMemberEditSubmit);
+  if(editForm){
+    editForm.addEventListener('submit', handleMemberEditSubmit);
+    const editPhotoInput = document.getElementById('edit-photo-input');
+    if(editPhotoInput) editPhotoInput.addEventListener('change', (e)=>handlePhotoFileSelected('edit', e.target.files[0], editForm.getAttribute('data-id')));
+  }
 
   // ---- Add payment form ----
   const payForm = document.getElementById('payment-form');
@@ -1780,6 +1872,17 @@ async function runBackupNow(){
   }catch(err){ toast(err.message, 'error'); }
   render();
 }
+async function runSendRemindersNow(){
+  toast('Checking for members to remind…');
+  try{
+    const result = await api('/notifications/send-reminders', {method:'POST'});
+    const area = document.getElementById('reminders-result');
+    const summary = `Sent ${result.expirySent} expiry reminder${result.expirySent===1?'':'s'} and ${result.paymentSent} payment reminder${result.paymentSent===1?'':'s'}.` +
+      ((result.expiryFailed||result.paymentFailed) ? ` (${result.expiryFailed+result.paymentFailed} failed to send — check RESEND_API_KEY is set correctly.)` : '');
+    if(area) area.innerHTML = `<p class="subtle" style="margin-top:10px;">${esc(summary)}</p>`;
+    toast(summary, 'success');
+  }catch(err){ toast(err.message, 'error'); }
+}
 async function loadBackupHistory(){
   try{ return await api('/backup/list'); }catch(e){ return []; }
 }
@@ -1890,6 +1993,19 @@ function handleGlobalClick(e){
     case 'exportMonthCsv': exportMonthCsvFile(); break;
     case 'exportYearCsv': exportYearCsvFile(); break;
     case 'backupNow': runBackupNow(); break;
+    case 'sendRemindersNow': runSendRemindersNow(); break;
+    case 'triggerPhotoInput': {
+      const prefix = t.getAttribute('data-prefix');
+      document.getElementById(prefix+'-photo-input').click();
+      break;
+    }
+    case 'removePhoto': {
+      const prefix = t.getAttribute('data-prefix');
+      document.getElementById(prefix+'-photo-url').value = '';
+      document.getElementById(prefix+'-photo-preview-wrap').innerHTML = `<span id="${prefix}-photo-preview" class="subtle" style="font-size:11px;">No photo</span>`;
+      document.getElementById(prefix+'-photo-status').textContent = 'Photo removed.';
+      break;
+    }
     case 'restoreBackup': restoreBackupFlow(t.getAttribute('data-bid')); break;
   }
 }

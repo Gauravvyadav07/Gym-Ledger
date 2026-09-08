@@ -1,4 +1,4 @@
-const { isValidMobile, normalizeMobile, paymentStatusFor } = require('../lib/validators');
+const { isValidMobile, normalizeMobile, paymentStatusFor, isValidEmail } = require('../lib/validators');
 
 describe('isValidMobile', () => {
   test('accepts a valid 10-digit Indian mobile number', () => {
@@ -51,5 +51,25 @@ describe('paymentStatusFor', () => {
   test('treats missing/non-numeric fee or amount as zero', () => {
     expect(paymentStatusFor(undefined, undefined)).toBe('Pending');
     expect(paymentStatusFor('abc', 'xyz')).toBe('Pending');
+  });
+});
+
+describe('isValidEmail', () => {
+  test('accepts a normal email address', () => {
+    expect(isValidEmail('member@example.com')).toBe(true);
+  });
+  test('treats empty/missing email as valid, since the field is optional', () => {
+    expect(isValidEmail('')).toBe(true);
+    expect(isValidEmail(undefined)).toBe(true);
+    expect(isValidEmail(null)).toBe(true);
+  });
+  test('rejects an email with no @ symbol', () => {
+    expect(isValidEmail('not-an-email')).toBe(false);
+  });
+  test('rejects an email with no domain', () => {
+    expect(isValidEmail('member@')).toBe(false);
+  });
+  test('rejects an email containing spaces', () => {
+    expect(isValidEmail('member @example.com')).toBe(false);
   });
 });
