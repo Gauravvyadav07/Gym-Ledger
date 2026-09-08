@@ -140,13 +140,13 @@ table{border-collapse:collapse;width:100%;}
 .nav-group{padding:10px 0;}
 .nav-label{font-size:10.5px;color:var(--sidebar-text-dim);padding:10px 18px 4px;letter-spacing:0.03em;}
 .nav-item{
-  display:flex;align-items:center;gap:10px;padding:8px 18px;color:var(--sidebar-text);
-  text-decoration:none;font-size:13.5px;border-left:2px solid transparent;cursor:pointer;
-  transition:background-color 140ms ease, color 140ms ease;
+  display:flex;align-items:center;gap:10px;padding:9px 12px;margin:1px 10px;color:var(--sidebar-text);
+  text-decoration:none;font-size:13.5px;border-radius:10px;cursor:pointer;
+  transition:background-color 140ms ease, color 140ms ease, transform var(--snap);
 }
 .nav-item:hover{background:#1D2B25;}
-.nav-item:active{background:#243A31;}
-.nav-item.active{background:#1D2B25;border-left-color:var(--green);color:#fff;font-weight:500;}
+.nav-item:active{background:#243A31;transform:scale(0.98);}
+.nav-item.active{background:var(--green);color:#fff;font-weight:500;}
 .nav-item .dot{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:0;flex:none;}
 .nav-icon{flex:none;opacity:0.65;}
 .nav-item.active .nav-icon{opacity:1;}
@@ -343,11 +343,29 @@ table.grid tfoot td{padding:10px;font-weight:600;border-top:2px solid var(--ink)
 }
 
 @media (max-width:900px){
-  .sidebar{position:fixed;left:-224px;top:0;z-index:50;transition:left .15s;}
+  .sidebar{position:fixed;left:-224px;top:0;z-index:50;transition:left 220ms var(--spring);}
   .sidebar.open{left:0;}
   .app{display:block;}
   .topbar .menu-btn{display:inline-flex;}
   .search-global{max-width:none;}
+  .sidebar-backdrop.open{display:block;}
+}
+.sidebar-backdrop{display:none;position:fixed;inset:0;background:rgba(10,11,8,0.4);z-index:49;
+  animation:backdropIn 180ms ease;}
+@media (max-width:480px){
+  .content{padding:14px 14px 48px;}
+  .topbar{padding:10px 14px;gap:10px;}
+  .topbar .date-badge{display:none;}
+  .dash-banner{height:96px;}
+  .dash-banner-content .name{font-size:17px;}
+  .stat-row{grid-template-columns:repeat(2,1fr) !important;}
+  .stat-box{padding:12px 13px;}
+  .stat-box .value{font-size:19px;}
+  .category-grid{grid-template-columns:1fr;}
+  .panel-body{padding:14px;}
+  .login-card{padding:26px 22px;}
+  .login-formside{padding:16px;min-width:0;}
+  .modal-body,.modal-head,.modal-foot{padding-left:16px;padding-right:16px;}
 }
 .menu-btn{display:none;border:1px solid var(--line-strong);background:var(--paper-raised);padding:6px 10px;border-radius:2px;}
 </style>
@@ -441,9 +459,25 @@ async function loadAll(){
 }
 // Postgres returns NUMERIC columns as strings and DATE columns as 'YYYY-MM-DD' already,
 // so the only real conversion needed is numeric coercion for money fields.
-function normalizeMemberFromApi(m){ return m; }
+// Postgres/Neon can return DATE columns as full ISO timestamps ("2026-09-08T00:00:00.000Z")
+// rather than plain "2026-09-08". Every date field is normalized here, once, so both display
+// (fmtDMY) and string comparisons (computeStatus, sorting, isExpiringSoon) work correctly
+// everywhere downstream — patching fmtDMY alone would have left the comparison bugs in place.
+function toDateOnly(v){ return v ? String(v).slice(0,10) : v; }
+function normalizeMemberFromApi(m){
+  return { ...m,
+    registration_date: toDateOnly(m.registration_date),
+    membership_start_date: toDateOnly(m.membership_start_date),
+    membership_end_date: toDateOnly(m.membership_end_date),
+    last_expiry_reminder_sent: toDateOnly(m.last_expiry_reminder_sent),
+    last_payment_reminder_sent: toDateOnly(m.last_payment_reminder_sent),
+  };
+}
 function normalizePaymentFromApi(p){
-  return { ...p, fee_amount:Number(p.fee_amount), amount_paid:Number(p.amount_paid), balance:Number(p.balance) };
+  return { ...p,
+    fee_amount:Number(p.fee_amount), amount_paid:Number(p.amount_paid), balance:Number(p.balance),
+    payment_date: toDateOnly(p.payment_date),
+  };
 }
 
 // ---------------- Utilities ----------------
@@ -671,6 +705,7 @@ function renderTopbar(){
 function renderLayout(contentHtml){
   return `<div class="app">
     ${renderSidebar()}
+    <div class="sidebar-backdrop ${UI.sidebarOpen?'open':''}" data-action="closeSidebar"></div>
     <div class="main">
       ${renderTopbar()}
       <div class="content" id="content-area">${contentHtml}</div>
@@ -2100,6 +2135,10 @@ function handleGlobalClick(e){
       break;
     case 'toggleSidebar':
       UI.sidebarOpen = !UI.sidebarOpen;
+      render();
+      break;
+    case 'closeSidebar':
+      UI.sidebarOpen = false;
       render();
       break;
     case 'logout':
