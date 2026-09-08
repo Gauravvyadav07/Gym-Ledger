@@ -47,26 +47,76 @@ table{border-collapse:collapse;width:100%;}
 .num{font-family:var(--mono);font-variant-numeric:tabular-nums;}
 
 /* ---------- Login ---------- */
+:root{
+  --ember:#C4622D;
+  --ember-glow:#E8905A;
+  --char:#12140F;
+  --char-raised:#1C1F18;
+  --chalk:#EDEAE2;
+  --chalk-dim:#9DA294;
+}
 .login-wrap{
-  min-height:100vh;display:flex;align-items:center;justify-content:center;
-  background:var(--sidebar);
-  padding:24px;
+  min-height:100vh;display:flex;
+  background:var(--char);
+  color:var(--chalk);
+}
+.login-hero{
+  flex:1.4;position:relative;overflow:hidden;min-height:100vh;
+  display:none;
+  background:
+    radial-gradient(ellipse 90% 70% at 30% 20%, rgba(196,98,45,0.16), transparent 60%),
+    linear-gradient(180deg, #171912 0%, #0E100C 60%, #0A0B08 100%);
+}
+.login-hero video, .login-hero .hero-photo{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.55;
+}
+.login-hero .hero-scrim{
+  position:absolute;inset:0;
+  background:linear-gradient(100deg, rgba(10,11,8,0.94) 0%, rgba(10,11,8,0.55) 48%, rgba(10,11,8,0.25) 100%);
+}
+/* Ledger-page-pinned-to-the-wall motif: the same ruled lines used in .table.grid,
+   laid across the hero like a logbook page held up against the gym floor behind it. */
+.login-hero .ledger-sheet{
+  position:absolute; left:8%; top:14%; width:62%; height:72%;
+  background:repeating-linear-gradient(180deg, transparent 0 43px, rgba(237,234,226,0.08) 43px 44px);
+  border-left:1px solid rgba(237,234,226,0.14);
+}
+.login-hero .rig-mark{position:absolute; right:6%; bottom:8%; width:38%; max-width:340px; opacity:0.9; color:var(--chalk-dim);}
+.login-hero-content{position:relative;z-index:2;padding:56px 60px;display:flex;flex-direction:column;height:100%;justify-content:flex-end;}
+.login-hero-content .eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:0.04em;color:var(--ember-glow);margin-bottom:14px;}
+.login-hero-content h1{font-size:40px;line-height:1.12;font-weight:600;margin:0 0 18px;max-width:9.5em;color:var(--chalk);}
+.login-hero-content p{font-size:14.5px;color:var(--chalk-dim);max-width:30em;line-height:1.55;margin:0;}
+@media (min-width:860px){ .login-hero{display:block;} }
+
+.login-formside{
+  flex:1;min-width:340px;display:flex;align-items:center;justify-content:center;padding:24px;
+  background:var(--char);
 }
 .login-card{
-  background:var(--paper-raised);
-  border:1px solid var(--line);
+  background:var(--char-raised);
+  border:1px solid rgba(237,234,226,0.1);
   width:100%;max-width:380px;
   padding:36px 32px;
+  box-shadow:0 24px 60px rgba(0,0,0,0.35);
 }
 .login-mark{
-  font-family:var(--mono);font-size:12px;letter-spacing:0.04em;color:var(--slate);
-  border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:20px;
+  font-family:var(--mono);font-size:12px;letter-spacing:0.04em;color:var(--chalk-dim);
+  border-bottom:1px solid rgba(237,234,226,0.12);padding-bottom:14px;margin-bottom:20px;
 }
-.login-card h1{font-size:21px;margin:0 0 4px;font-weight:600;}
-.login-card p.sub{color:var(--slate);margin:0 0 22px;font-size:13px;}
+.login-card h1{font-size:21px;margin:0 0 4px;font-weight:600;color:var(--chalk);}
+.login-card p.sub{color:var(--chalk-dim);margin:0 0 22px;font-size:13px;}
 .login-card .field{margin-bottom:14px;}
-.login-err{color:var(--red);font-size:12.5px;margin:-4px 0 14px;}
-.login-hint{font-size:11.5px;color:var(--slate);margin-top:16px;border-top:1px solid var(--line);padding-top:12px;}
+.login-card .field label{color:var(--chalk-dim);}
+.login-card .field input[type=text],
+.login-card .field input[type=password]{
+  background:var(--char);border:1px solid rgba(237,234,226,0.16);color:var(--chalk);
+}
+.login-card .field input[type=text]:focus,
+.login-card .field input[type=password]:focus{outline:2px solid var(--ember);outline-offset:-1px;border-color:var(--ember);}
+.login-card .btn.primary{background:var(--ember);border-color:var(--ember);}
+.login-card .btn.primary:hover{background:var(--ember-glow);border-color:var(--ember-glow);}
+.login-err{color:#E88A7D;font-size:12.5px;margin:-4px 0 14px;}
+.login-hint{font-size:11.5px;color:var(--chalk-dim);margin-top:16px;border-top:1px solid rgba(237,234,226,0.12);padding-top:12px;}
 
 /* ---------- App shell ---------- */
 .app{display:flex;min-height:100vh;}
@@ -88,6 +138,8 @@ table{border-collapse:collapse;width:100%;}
 .nav-item:hover{background:#1D2B25;}
 .nav-item.active{background:#1D2B25;border-left-color:var(--green);color:#fff;font-weight:500;}
 .nav-item .dot{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:0;flex:none;}
+.nav-icon{flex:none;opacity:0.65;}
+.nav-item.active .nav-icon{opacity:1;}
 .nav-badge{
   margin-left:auto;font-family:var(--mono);font-size:10.5px;background:#26362F;color:var(--sidebar-text);
   padding:1px 6px;border-radius:8px;
@@ -516,6 +568,19 @@ function computeNavBadges(){
   return { expired, expiringSoon, pendingCount };
 }
 
+const NAV_ICONS = {
+  dashboard:  '<path d="M2 9l6-6 6 6M4 8v6h8V8"/>',
+  members:    '<circle cx="6" cy="5" r="2.3"/><path d="M1.5 13c.5-3 2.3-4.5 4.5-4.5s4 1.5 4.5 4.5"/><circle cx="11.5" cy="6" r="1.7"/><path d="M9.8 8.7c1.6.2 2.9 1.6 3.3 3.8"/>',
+  'new-registration': '<circle cx="8" cy="8" r="6.2"/><path d="M8 5v6M5 8h6"/>',
+  archived:   '<path d="M2 4h12v2.5H2z"/><path d="M3 6.5v7h10v-7"/><path d="M6.5 9h3"/>',
+  'add-payment': '<rect x="1.5" y="4" width="13" height="8.5" rx="1.2"/><path d="M1.5 6.8h13"/><path d="M4 10h3"/>',
+  'monthly-records': '<rect x="2" y="3" width="12" height="11" rx="1"/><path d="M2 6.3h12M5.3 1.8v2.6M10.7 1.8v2.6"/>',
+  pending:    '<circle cx="8" cy="8" r="6.2"/><path d="M8 4.7V8l2.4 1.6"/>',
+  expiring:   '<circle cx="8" cy="8.5" r="5.8"/><path d="M8 5.3v3.2h2.6"/><path d="M6 1.6h4"/>',
+  reports:    '<path d="M2.5 13.5V8M7 13.5V4M11.5 13.5v-6"/><path d="M1.8 13.5h12.4"/>',
+  backup:     '<path d="M4.5 6.3a3.6 3.6 0 016.9-1.3 3 3 0 01.4 6H4.8a2.8 2.8 0 01-.3-5.6z"/>',
+  settings:   '<circle cx="8" cy="8" r="2.3"/><path d="M8 1.8v1.6M8 12.6v1.6M14.2 8h-1.6M3.4 8H1.8M12.2 3.8l-1.1 1.1M4.9 11.1l-1.1 1.1M12.2 12.2l-1.1-1.1M4.9 4.9L3.8 3.8"/>',
+};
 function renderSidebar(){
   const badges = computeNavBadges();
   const badgeFor = (id)=>{
@@ -532,8 +597,9 @@ function renderSidebar(){
     html += `<div class="nav-group">`;
     if(g.group) html += `<div class="nav-label">${esc(g.group)}</div>`;
     g.items.forEach(it=>{
+      const icon = NAV_ICONS[it.id] ? `<svg class="nav-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${NAV_ICONS[it.id]}</svg>` : '';
       html += `<div class="nav-item ${VIEW.name===it.id?'active':''}" data-action="nav" data-view="${it.id}">
-        <span>${esc(it.label)}</span>${badgeFor(it.id)}
+        ${icon}<span>${esc(it.label)}</span>${badgeFor(it.id)}
       </div>`;
     });
     html += `</div>`;
@@ -574,22 +640,46 @@ function renderLayout(contentHtml){
 
 function renderLogin(err){
   return `<div class="login-wrap">
-    <div class="login-card">
-      <div class="login-mark">LEDGER / MEMBER &amp; FEE REGISTER</div>
-      <h1>Administrator sign in</h1>
-      <p class="sub">Gym record system</p>
-      <form id="login-form">
-        <div class="field">
-          <label>Username</label>
-          <input type="text" id="login-username" autofocus autocomplete="username" />
-        </div>
-        <div class="field">
-          <label>Password</label>
-          <input type="password" id="login-password" autocomplete="current-password" />
-        </div>
-        ${err ? `<div class="login-err">${esc(err)}</div>` : ''}
-        <button type="submit" class="btn primary" style="width:100%;justify-content:center;">Sign in</button>
-      </form>
+    <div class="login-hero">
+      <video autoplay muted loop playsinline onerror="this.style.display='none'">
+        <source src="/media/hero.mp4" type="video/mp4"/>
+      </video>
+      <img class="hero-photo" src="/media/hero.jpg" alt="" onerror="this.style.display='none'"/>
+      <div class="hero-scrim"></div>
+      <div class="ledger-sheet"></div>
+      <svg class="rig-mark" viewBox="0 0 300 140" fill="none" stroke="currentColor" stroke-width="2.5">
+        <line x1="10" y1="70" x2="290" y2="70"/>
+        <rect x="28" y="30" width="14" height="80" rx="3"/>
+        <rect x="46" y="42" width="10" height="56" rx="3"/>
+        <rect x="258" y="30" width="14" height="80" rx="3"/>
+        <rect x="244" y="42" width="10" height="56" rx="3"/>
+        <rect x="60" y="60" width="6" height="20" rx="1"/>
+        <rect x="234" y="60" width="6" height="20" rx="1"/>
+      </svg>
+      <div class="login-hero-content">
+        <div class="eyebrow">LEDGER &mdash; MEMBER &amp; FEE REGISTER</div>
+        <h1>Every rep gets logged.<br/>So does every rupee.</h1>
+        <p>The front-desk record book, kept current: memberships, payments, and renewals, all in one place.</p>
+      </div>
+    </div>
+    <div class="login-formside">
+      <div class="login-card">
+        <div class="login-mark">LEDGER / MEMBER &amp; FEE REGISTER</div>
+        <h1>Administrator sign in</h1>
+        <p class="sub">Gym record system</p>
+        <form id="login-form">
+          <div class="field">
+            <label>Username</label>
+            <input type="text" id="login-username" autofocus autocomplete="username" />
+          </div>
+          <div class="field">
+            <label>Password</label>
+            <input type="password" id="login-password" autocomplete="current-password" />
+          </div>
+          ${err ? `<div class="login-err">${esc(err)}</div>` : ''}
+          <button type="submit" class="btn primary" style="width:100%;justify-content:center;">Sign in</button>
+        </form>
+      </div>
     </div>
   </div>`;
 }
