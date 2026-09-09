@@ -932,12 +932,6 @@ function viewDashboard(){
   const pending=active.reduce((sum,m)=>sum+memberOutstanding(m.member_id),0);
   const todayCollection=DB.analytics?.today?.collections_today ?? DB.payments.filter(p=>!p.voided&&p.payment_date===today).reduce((a,p)=>a+Number(p.amount_paid||0),0);
   const monthNew=active.filter(m=>(m.registration_date||'').slice(0,7)===today.slice(0,7)).length;
-  const serverMonths=DB.analytics?.months||[];
-  const months=serverMonths.length?serverMonths.map(x=>({key:x.month,label:MONTH_NAMES[Number(x.month.slice(5,7))-1].slice(0,3)+' '+x.month.slice(0,4).slice(2)})):[];
-  if(!months.length){ for(let i=5;i>=0;i--){ const d=new Date(yr,mo-1-i,1); const key=d.getFullYear()+'-'+pad(d.getMonth()+1); months.push({key,label:MONTH_NAMES[d.getMonth()].slice(0,3)+' '+String(d.getFullYear()).slice(2)}); } }
-  const revenue=serverMonths.length?serverMonths.map(x=>Number(x.revenue)):months.map(x=>DB.payments.filter(p=>!p.voided&&`${p.year}-${pad(p.month)}`===x.key).reduce((a,p)=>a+Number(p.amount_paid||0),0));
-  const registrations=serverMonths.length?serverMonths.map(x=>Number(x.registrations)):months.map(x=>DB.members.filter(m=>!m.archived&&String(m.registration_date).slice(0,7)===x.key).length);
-  const maxRevenue=Math.max(...revenue,1);
   const recent=DB.payments.filter(p=>!p.voided).sort((a,b)=>(b.created_at||'').localeCompare(a.created_at||'')).slice(0,6);
   const planCounts={}; active.forEach(m=>planCounts[m.membership_plan||'Unknown']=(planCounts[m.membership_plan||'Unknown']||0)+1);
   const topPlan=Object.entries(planCounts).sort((a,b)=>b[1]-a[1])[0];
@@ -948,10 +942,6 @@ function viewDashboard(){
       <div class="stat-box danger"><div class="label">Expired</div><div class="value">${expired}</div><div class="sub">Requires renewal</div></div>
       <div class="stat-box warn"><div class="label">Outstanding</div><div class="value">${fmtMoney(pending)}</div><div class="sub">${active.filter(m=>memberOutstanding(m.member_id)>0).length} members</div></div>
       <div class="stat-box accent"><div class="label">Today's collection</div><div class="value">${fmtMoney(todayCollection)}</div><div class="sub">${active.filter(m=>m.registration_date===today).length} registrations today</div></div>
-    </div>
-    <div class="analytics-grid">
-      ${renderSparkline(revenue,months.map(x=>x.label),true)}
-      ${renderSparkline(registrations,months.map(x=>x.label),false)}
     </div>
     <div class="analytics-grid three">
       <div class="panel"><div class="panel-head"><h3>Membership health</h3></div><div class="panel-body metric-list">
