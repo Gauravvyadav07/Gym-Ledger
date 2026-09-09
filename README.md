@@ -54,7 +54,23 @@ work until you do this step.
    first deploy, e.g. `gym-ledger-yourname.vercel.app`).
 4. Deploy.
 
-## 5. Create your admin account (one time)
+## 5. Important: update an existing Neon database
+
+If this project was deployed from an older version, `schema.sql` does **not**
+add new columns to an already-existing `members` table. Before registering or
+editing members, run this once in Neon → SQL Editor:
+
+```sql
+ALTER TABLE members ADD COLUMN IF NOT EXISTS email TEXT;
+ALTER TABLE members ADD COLUMN IF NOT EXISTS photo_url TEXT;
+ALTER TABLE members ADD COLUMN IF NOT EXISTS last_expiry_reminder_sent DATE;
+ALTER TABLE members ADD COLUMN IF NOT EXISTS last_payment_reminder_sent DATE;
+INSERT INTO app_settings (id) VALUES (true) ON CONFLICT (id) DO NOTHING;
+```
+
+The same SQL is included in `db/migrate-existing.sql`.
+
+## 6. Create your admin account (one time)
 
 With `SETUP_SECRET` set in Vercel, call the bootstrap endpoint once:
 ```
@@ -67,7 +83,7 @@ number, and symbol. After this succeeds, **delete `SETUP_SECRET` from Vercel's
 environment variables and redeploy** — the endpoint refuses to run without it,
 so removing it locks the door behind you.
 
-## 6. Migrate your existing data
+## 7. Migrate your existing data
 
 1. In the *old* app (the one running as a Claude.ai artifact), go to
    **Backup & Export → Download full backup (JSON)**.
@@ -81,7 +97,7 @@ so removing it locks the door behind you.
    old app or the JSON file** until those counts match and you've spot-checked
    a few members in the new app.
 
-## 7. Connect Google Drive (optional, for automatic backups)
+## 8. Connect Google Drive (optional, for automatic backups)
 
 1. Log into the new app → Settings → Backup & restore → **Connect Google Drive**.
 2. Approve the Google consent screen (only "create files this app makes" access
@@ -91,7 +107,7 @@ so removing it locks the door behind you.
 4. Automatic daily backups run via Vercel Cron (already configured in
    `vercel.json`) as long as `auto_backup_enabled` is on in Settings.
 
-## 8. Run the tests from your original checklist
+## 9. Run the tests from your original checklist
 
 - **Reopen test:** register a test member, add a payment, close the browser
   entirely, reopen, log in, confirm both are still there.

@@ -439,9 +439,12 @@ async function api(path, opts){
     throw new Error('Your session has expired. Please sign in again.');
   }
   let data = null;
-  try{ data = await res.json(); }catch(e){ /* empty body, e.g. some 204s */ }
+  try{ data = await res.json(); }catch(e){ /* Vercel may return HTML on a crashed function */ }
   if(!res.ok){
-    throw new Error((data && data.error) || 'Request failed.');
+    const fallback = res.status >= 500
+      ? `Server error (${res.status}). Check Vercel → Deployments → Functions/Logs.`
+      : `Request failed (${res.status}).`;
+    throw new Error((data && data.error) || fallback);
   }
   return data;
 }
