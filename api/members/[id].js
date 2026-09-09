@@ -1,3 +1,8 @@
+const { sql } = require('../../lib/db');
+const { withAuth } = require('../../lib/auth');
+const { logAction } = require('../../lib/audit');
+const { isValidMobile, normalizeMobile, isValidEmail } = require('../../lib/validators');
+
 module.exports = withAuth(async (req, res) => {
   try {
     const memberId = req.query.id; // this is the human member_id, e.g. GYM-0004

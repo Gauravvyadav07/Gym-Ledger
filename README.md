@@ -142,3 +142,7 @@ I built and syntax-checked every file, but this sandbox has no network access,
 so none of this has actually run against a live Neon database or Google's
 OAuth servers. Treat the first deploy as a real test pass — bring back any
 error messages you hit and I'll debug from those directly.
+
+### If member editing returns HTTP 500
+
+Make sure you deploy the latest project files. The member edit endpoint (`api/members/[id].js`) requires its server-side imports for Neon, authentication, audit logging, and validation.
