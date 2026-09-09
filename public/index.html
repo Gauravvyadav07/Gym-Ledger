@@ -368,6 +368,142 @@ table.grid tfoot td{padding:10px;font-weight:600;border-top:2px solid var(--ink)
   .modal-body,.modal-head,.modal-foot{padding-left:16px;padding-right:16px;}
 }
 .menu-btn{display:none;border:1px solid var(--line-strong);background:var(--paper-raised);padding:6px 10px;border-radius:2px;}
+
+/* ---------- Mint Green / iOS-inspired theme ---------- */
+:root{
+  --ink:#14231E;
+  --ink-soft:#33453E;
+  --paper:#F4FAF7;
+  --paper-raised:#FFFFFF;
+  --line:#D8E9E1;
+  --line-strong:#BBD5CA;
+  --green:#20A879;
+  --green-deep:#087A55;
+  --green-wash:#E3F7EE;
+  --amber:#A66B08;
+  --amber-wash:#FFF4D9;
+  --red:#C33F4B;
+  --red-wash:#FDECEF;
+  --slate:#60756D;
+  --sidebar:#EAF8F2;
+  --sidebar-line:#D2E9E0;
+  --sidebar-text:#38534A;
+  --sidebar-text-dim:#6E8A80;
+  --radius:8px;
+  --radius-md:14px;
+  --radius-lg:20px;
+}
+body{background:linear-gradient(180deg,#F7FCFA 0%,#F0F8F5 100%);}
+.sidebar{
+  background:rgba(234,248,242,.88);
+  color:var(--sidebar-text);
+  border-right:1px solid rgba(188,216,204,.55);
+  backdrop-filter:blur(22px) saturate(1.25);
+  -webkit-backdrop-filter:blur(22px) saturate(1.25);
+}
+.sidebar-brand{border-bottom-color:var(--sidebar-line);}
+.sidebar-brand .name{color:#17372C;}
+.nav-item{border-radius:12px;}
+.nav-item:hover{background:#DDF3EA;}
+.nav-item:active{background:#CDEBDD;}
+.nav-item.active{background:linear-gradient(135deg,#24B982,#159B6D);color:#fff;box-shadow:0 5px 16px rgba(32,168,121,.20);}
+.nav-badge{background:#D4EDE3;color:#397063;}
+.sidebar-foot{border-top-color:var(--sidebar-line);}
+.sidebar-foot button{border-color:#C8DED5;color:#49655C;border-radius:10px;}
+.sidebar-foot button:hover{border-color:#9FC6B7;color:#17372C;background:#F7FCFA;}
+.topbar{
+  background:rgba(255,255,255,.70);
+  border-bottom-color:rgba(194,219,210,.75);
+  box-shadow:0 1px 14px rgba(34,84,67,.035);
+}
+.search-global input,.search-global input:focus{background:rgba(246,252,249,.9);}
+.search-global input{border-color:#BFD8CE;}
+.btn.primary{
+  background:linear-gradient(135deg,#20B17D,#159C6D);
+  border-color:#159C6D;
+  border-radius:11px;
+  box-shadow:0 5px 14px rgba(32,168,121,.18);
+}
+.btn.primary:hover{background:linear-gradient(135deg,#28BE89,#18A977);border-color:#18A977;}
+.panel,.card,.stat-row,.table-wrap,.modal-card{
+  border-radius:var(--radius-lg);
+  border-color:rgba(185,215,204,.72);
+  box-shadow:0 8px 28px rgba(37,92,72,.055);
+}
+.stat-row{background:rgba(216,233,225,.75);}
+.stat-box{background:rgba(255,255,255,.78);}
+.stat-box.accent .value{color:var(--green-deep);}
+input,select,textarea{
+  border-radius:12px;
+  border-color:#BBD6CB;
+  background:rgba(255,255,255,.82);
+}
+input:focus,select:focus,textarea:focus{
+  outline:2px solid rgba(32,168,121,.22);
+  outline-offset:0;
+  border-color:#20A879;
+  box-shadow:0 0 0 3px rgba(32,168,121,.08);
+}
+.table th{background:#F0F8F5;}
+.table tr:hover td{background:#F4FBF8;}
+.status.active,.badge.active{background:#DDF6EB;color:#087A55;}
+/* Login: same mint palette, with a soft Apple-style glass treatment */
+.login-wrap{
+  background:linear-gradient(135deg,#E8F8F1 0%,#F7FCFA 48%,#E8F7F1 100%);
+  color:#14231E;
+}
+.login-hero{
+  background:
+    radial-gradient(ellipse 85% 70% at 25% 25%,rgba(32,168,121,.20),transparent 62%),
+    linear-gradient(180deg,#DDF5EA 0%,#CBE9DC 100%);
+}
+.login-hero video,.login-hero .hero-photo{opacity:.48;filter:saturate(.72) contrast(.94);}
+.login-hero .hero-scrim{
+  background:linear-gradient(100deg,rgba(224,248,238,.90) 0%,rgba(224,248,238,.62) 48%,rgba(210,239,226,.34) 100%);
+}
+.login-hero .ledger-sheet{
+  background:repeating-linear-gradient(180deg,transparent 0 43px,rgba(14,96,68,.08) 43px 44px);
+  border-left-color:rgba(14,96,68,.12);
+}
+.login-hero .rig-mark{color:#5C8777;opacity:.72;}
+.login-hero-content .eyebrow{color:#087A55;}
+.login-hero-content h1{color:#123A2D;text-shadow:none;}
+.login-hero-content p{color:#47665B;}
+.login-formside{
+  background:rgba(247,252,250,.68);
+  backdrop-filter:blur(24px);
+  -webkit-backdrop-filter:blur(24px);
+}
+.login-card{
+  background:rgba(255,255,255,.78);
+  border:1px solid rgba(178,211,198,.82);
+  box-shadow:0 22px 60px rgba(40,101,78,.12),0 2px 8px rgba(40,101,78,.05);
+  backdrop-filter:blur(24px) saturate(1.15);
+  -webkit-backdrop-filter:blur(24px) saturate(1.15);
+}
+.login-mark{color:#648077;border-bottom-color:#D8E9E1;}
+.login-card h1{color:#17372C;}
+.login-card p.sub{color:#698178;}
+.login-card .field label{color:#526D63;}
+.login-card .field input[type=text],.login-card .field input[type=password]{
+  background:rgba(248,252,250,.92);
+  border:1px solid #BBD6CB;
+  color:#17372C;
+}
+.login-card .field input[type=text]:focus,.login-card .field input[type=password]:focus{
+  outline:2px solid rgba(32,168,121,.22);
+  border-color:#20A879;
+  box-shadow:0 0 0 3px rgba(32,168,121,.08);
+}
+.login-card .btn.primary{background:linear-gradient(135deg,#20B17D,#159C6D);border-color:#159C6D;}
+.login-card .btn.primary:hover{background:linear-gradient(135deg,#28BE89,#18A977);border-color:#18A977;}
+.login-err{color:#B93847;}
+.login-hint{color:#71867F;border-top-color:#D8E9E1;}
+@media (max-width:859px){
+  .login-wrap{background:linear-gradient(180deg,#EAF8F2 0%,#F8FCFA 100%);}
+  .login-formside{background:transparent;}
+}
+
 </style>
 </head>
 <body>
@@ -439,12 +575,9 @@ async function api(path, opts){
     throw new Error('Your session has expired. Please sign in again.');
   }
   let data = null;
-  try{ data = await res.json(); }catch(e){ /* Vercel may return HTML on a crashed function */ }
+  try{ data = await res.json(); }catch(e){ /* empty body, e.g. some 204s */ }
   if(!res.ok){
-    const fallback = res.status >= 500
-      ? `Server error (${res.status}). Check Vercel → Deployments → Functions/Logs.`
-      : `Request failed (${res.status}).`;
-    throw new Error((data && data.error) || fallback);
+    throw new Error((data && data.error) || 'Request failed.');
   }
   return data;
 }
