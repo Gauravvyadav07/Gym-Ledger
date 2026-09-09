@@ -7,10 +7,11 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-<meta name="apple-mobile-web-app-title" content="Gym Ledger" />
+<meta name="apple-mobile-web-app-title" content="GymFlow" />
 <link rel="manifest" href="/manifest.webmanifest" />
 <link rel="apple-touch-icon" href="/icons/icon-192.png" />
-<title>Ledger — Gym Membership &amp; Fee Register</title>
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+<title>GymFlow — Gym Management</title>
 <style>
 :root{
   --ink:#1A2420;
@@ -588,6 +589,58 @@ input:focus,select:focus,textarea:focus{
   .pwa-offline-banner{bottom:12px;max-width:calc(100vw - 24px);white-space:nowrap;}
 }
 </style>
+<style>
+/* GymFlow brand system */
+.sidebar-brand{
+  display:flex;
+  align-items:center;
+  gap:11px;
+  padding:14px 14px 13px;
+}
+.brand-mark{
+  width:48px;
+  height:48px;
+  flex:none;
+  object-fit:cover;
+  border-radius:14px;
+  box-shadow:0 5px 14px rgba(20,110,82,.16);
+}
+.brand-copy{min-width:0;}
+.sidebar-brand .name{
+  font-size:18px;
+  line-height:1.05;
+  font-weight:750;
+  letter-spacing:-.03em;
+  color:#17372C;
+}
+.sidebar-brand .gym-name{
+  margin-top:4px;
+  color:#668077;
+  font-size:10.5px;
+  line-height:1.2;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  max-width:145px;
+}
+.login-logo{
+  display:block;
+  width:112px;
+  height:112px;
+  object-fit:cover;
+  border-radius:26px;
+  margin:0 auto 12px;
+  box-shadow:0 12px 28px rgba(22,112,82,.14);
+}
+.login-card .login-mark{
+  text-align:center;
+  border-bottom:0;
+  margin-bottom:18px;
+  font-weight:700;
+  letter-spacing:.08em;
+}
+</style>
+
 </head>
 <body>
 <div id="root"></div>
@@ -893,8 +946,11 @@ function renderSidebar(){
   };
   let html = `<div class="sidebar ${UI.sidebarOpen?'open':''}" id="sidebar">
     <div class="sidebar-brand">
-      <div class="name">${esc(DB.settings.gym_name || 'Ledger')}</div>
-      <div class="tag">MEMBER &amp; FEE REGISTER</div>
+      <img class="brand-mark" src="/brand/gymflow-mark-512.png" alt="GymFlow" />
+      <div class="brand-copy">
+        <div class="name">GymFlow</div>
+        <div class="gym-name">${esc(DB.settings.gym_name || 'Gym Management')}</div>
+      </div>
     </div>`;
   NAV_ITEMS.forEach(g=>{
     html += `<div class="nav-group">`;
@@ -961,14 +1017,15 @@ function renderLogin(err){
         <rect x="234" y="60" width="6" height="20" rx="1"/>
       </svg>
       <div class="login-hero-content">
-        <div class="eyebrow">LEDGER &mdash; MEMBER &amp; FEE REGISTER</div>
+        <div class="eyebrow">GYMFLOW &mdash; GYM MANAGEMENT</div>
         <h1>Every rep gets logged.<br/>So does every rupee.</h1>
         <p>The front-desk record book, kept current: memberships, payments, and renewals, all in one place.</p>
       </div>
     </div>
     <div class="login-formside">
       <div class="login-card">
-        <div class="login-mark">LEDGER / MEMBER &amp; FEE REGISTER</div>
+        <img class="login-logo" src="/brand/gymflow-logo-4k.png" alt="GymFlow" />
+        <div class="login-mark">GYMFLOW / GYM MANAGEMENT</div>
         <h1>Administrator sign in</h1>
         <p class="sub">Gym record system</p>
         <form id="login-form">
@@ -1015,7 +1072,7 @@ function viewDashboard(){
   const recent=DB.payments.filter(p=>!p.voided).sort((a,b)=>(b.created_at||'').localeCompare(a.created_at||'')).slice(0,6);
   const planCounts={}; active.forEach(m=>planCounts[m.membership_plan||'Unknown']=(planCounts[m.membership_plan||'Unknown']||0)+1);
   const topPlan=Object.entries(planCounts).sort((a,b)=>b[1]-a[1])[0];
-  return `<div class="dash-banner"><img src="https://images.unsplash.com/photo-1620188467120-5042ed1eb5da?fm=jpg&amp;q=70&amp;w=1600&amp;auto=format&amp;fit=crop" alt=""/><div class="dash-banner-scrim"></div><div class="dash-banner-content"><div class="name">${esc(DB.settings.gym_name||'Gym Ledger')}</div><div class="tag">Management overview · ${esc(fmtDMY(today))}</div></div></div>
+  return `<div class="dash-banner"><img src="https://images.unsplash.com/photo-1620188467120-5042ed1eb5da?fm=jpg&amp;q=70&amp;w=1600&amp;auto=format&amp;fit=crop" alt=""/><div class="dash-banner-scrim"></div><div class="dash-banner-content"><div class="name">${esc(DB.settings.gym_name||'GymFlow')}</div><div class="tag">Management overview · ${esc(fmtDMY(today))}</div></div></div>
     <div class="stat-row">
       <div class="stat-box"><div class="label">Total members</div><div class="value">${active.length}</div><div class="sub">${monthNew} new this month</div></div>
       <div class="stat-box accent"><div class="label">Active members</div><div class="value">${activeCount}</div><div class="sub">${Math.round(active.length?activeCount/active.length*100:0)}% of active register</div></div>
@@ -1724,9 +1781,9 @@ function viewSettings(){
     </div>
 
     <div class="panel">
-      <div class="panel-head"><h3>Install Gym Ledger</h3><span class="subtle" style="font-size:12px;">Progressive Web App</span></div>
+      <div class="panel-head"><h3>Install GymFlow</h3><span class="subtle" style="font-size:12px;">Progressive Web App</span></div>
       <div class="panel-body">
-        <p class="pwa-install-copy">Install Gym Ledger as an app for a standalone window, home-screen icon and faster repeat loading. The offline shell is available, but member and payment data still requires a connection to the server.</p>
+        <p class="pwa-install-copy">Install GymFlow as an app for a standalone window, home-screen icon and faster repeat loading. The offline shell is available, but member and payment data still requires a connection to the server.</p>
         <div class="pwa-install-actions">
           <button class="btn primary" data-action="installPwa" id="install-pwa-btn">Install app</button>
           <span class="subtle" id="pwa-install-help" style="font-size:12px;"></span>
@@ -2392,13 +2449,13 @@ function handleGlobalClick(e){
 }
 async function installPwa(){
   if(!deferredInstallPrompt){
-    toast('Use your browser menu to install Gym Ledger.', '');
+    toast('Use your browser menu to install GymFlow.', '');
     return;
   }
   deferredInstallPrompt.prompt();
   const choice = await deferredInstallPrompt.userChoice;
   deferredInstallPrompt = null;
-  if(choice && choice.outcome === 'accepted') toast('Gym Ledger installed.', 'success');
+  if(choice && choice.outcome === 'accepted') toast('GymFlow installed.', 'success');
   if(VIEW.name === 'settings') render();
 }
 

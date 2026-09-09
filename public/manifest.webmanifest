@@ -1,7 +1,7 @@
 {
-  "name": "Gym Ledger",
-  "short_name": "Gym Ledger",
-  "description": "Gym membership, payments and fee management ledger.",
+  "name": "GymFlow",
+  "short_name": "GymFlow",
+  "description": "Gym membership, payments and gym management.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
