@@ -3,6 +3,13 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#1F6F54" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="Gym Ledger" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="apple-touch-icon" href="/icons/icon-192.png" />
 <title>Ledger — Gym Membership &amp; Fee Register</title>
 <style>
 :root{
@@ -559,9 +566,32 @@ input:focus,select:focus,textarea:focus{
 
 
 </style>
+
+<style>
+/* ---------- PWA status ---------- */
+.pwa-offline-banner{
+  position:fixed;left:50%;bottom:18px;z-index:9999;
+  transform:translate(-50%,12px);opacity:0;pointer-events:none;
+  display:flex;align-items:center;gap:9px;
+  padding:10px 14px;border:1px solid var(--line-strong);
+  border-radius:999px;background:rgba(255,255,255,.96);
+  box-shadow:0 10px 28px rgba(20,45,35,.14);
+  color:var(--ink);font-size:12px;font-weight:600;
+  transition:opacity .18s ease,transform .18s ease;
+  backdrop-filter:blur(12px);
+}
+.pwa-offline-banner.show{opacity:1;transform:translate(-50%,0);}
+.pwa-offline-dot{width:7px;height:7px;border-radius:50%;background:var(--amber);flex:none;}
+.pwa-install-copy{margin:0 0 14px;color:var(--slate);font-size:13px;line-height:1.55;}
+.pwa-install-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+@media(max-width:560px){
+  .pwa-offline-banner{bottom:12px;max-width:calc(100vw - 24px);white-space:nowrap;}
+}
+</style>
 </head>
 <body>
 <div id="root"></div>
+<div id="pwa-offline-banner" class="pwa-offline-banner" role="status" aria-live="polite"><span class="pwa-offline-dot"></span><span>Offline mode — live data is unavailable.</span></div>
 <div id="toast-host"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
@@ -602,6 +632,7 @@ let DB = {
 let SESSION = { loggedIn:false, checked:false };
 let VIEW = { name:'dashboard', params:{} };
 let UI = { sidebarOpen:false, globalSearch:'', offline:false };
+let deferredInstallPrompt = null;
 
 // ---------------- API client ----------------
 // Every read/write now goes to the server; there is no local write path.
@@ -1691,6 +1722,17 @@ function viewSettings(){
         </div>
       </div>
     </div>
+
+    <div class="panel">
+      <div class="panel-head"><h3>Install Gym Ledger</h3><span class="subtle" style="font-size:12px;">Progressive Web App</span></div>
+      <div class="panel-body">
+        <p class="pwa-install-copy">Install Gym Ledger as an app for a standalone window, home-screen icon and faster repeat loading. The offline shell is available, but member and payment data still requires a connection to the server.</p>
+        <div class="pwa-install-actions">
+          <button class="btn primary" data-action="installPwa" id="install-pwa-btn">Install app</button>
+          <span class="subtle" id="pwa-install-help" style="font-size:12px;"></span>
+        </div>
+      </div>
+    </div>
   `;
 }
 
@@ -2327,6 +2369,7 @@ function handleGlobalClick(e){
     case 'expiringTab': EXPIRING_TAB = t.getAttribute('data-tab'); render(); break;
     case 'reportsTab': REPORTS_TAB = t.getAttribute('data-tab'); render(); break;
     case 'exportJson': exportJsonBackup(); break;
+    case 'installPwa': installPwa(); break;
     case 'exportMembersCsv': exportMembersCsvFile(); break;
     case 'exportPaymentsCsv': exportPaymentsCsvFile(); break;
     case 'exportExcel': exportExcelFile(); break;
@@ -2347,6 +2390,54 @@ function handleGlobalClick(e){
     }
   }
 }
+async function installPwa(){
+  if(!deferredInstallPrompt){
+    toast('Use your browser menu to install Gym Ledger.', '');
+    return;
+  }
+  deferredInstallPrompt.prompt();
+  const choice = await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  if(choice && choice.outcome === 'accepted') toast('Gym Ledger installed.', 'success');
+  if(VIEW.name === 'settings') render();
+}
+
+function isPwaInstalled(){
+  return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
+
+function updatePwaUi(){
+  const banner = document.getElementById('pwa-offline-banner');
+  if(banner) banner.classList.toggle('show', !navigator.onLine);
+  const btn = document.getElementById('install-pwa-btn');
+  const help = document.getElementById('pwa-install-help');
+  if(btn){
+    const installed = isPwaInstalled();
+    btn.style.display = installed ? 'none' : '';
+    if(installed){
+      if(help) help.textContent = 'Installed';
+    }else if(deferredInstallPrompt){
+      btn.textContent = 'Install app';
+      if(help) help.textContent = 'Available on this device';
+    }else{
+      btn.textContent = 'Install app';
+      if(help) help.textContent = 'If no prompt appears, use the browser menu → Install / Add to Home Screen.';
+    }
+  }
+}
+
+window.addEventListener('beforeinstallprompt', (event)=>{
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  updatePwaUi();
+});
+window.addEventListener('appinstalled', ()=>{
+  deferredInstallPrompt = null;
+  updatePwaUi();
+});
+window.addEventListener('online', updatePwaUi);
+window.addEventListener('offline', updatePwaUi);
+
 document.addEventListener('click', handleGlobalClick);
 document.addEventListener('submit', (e)=>{
   if(e.target && e.target.id==='edit-payment-form'){
@@ -2376,6 +2467,12 @@ async function init(){
   }
   render();
 }
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('/sw.js').catch(()=>{});
+  });
+}
+updatePwaUi();
 init();
 </script>
 </body>

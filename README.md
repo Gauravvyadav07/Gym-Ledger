@@ -84,3 +84,13 @@ common reporting needs. Keep important JSON backups in a secure location.
 - No attendance module
 - No QR member-ID module
 - No Google Drive/OAuth integration
+
+## PWA / Installable app
+
+Gym Ledger includes a Progressive Web App shell. When served over HTTPS (such as on Vercel), supported browsers can install it as a standalone app with its own icon. The service worker caches only the non-sensitive application shell; `/api/*` requests are deliberately not cached.
+
+- Desktop/mobile install: use the browser's Install / Add to Home Screen option, or the Install app button in Settings when supported.
+- Offline shell: the interface can open from cache after the first successful visit.
+- Offline data: member, payment, login and settings API requests still require the server/database connection.
+- Icons and manifest: `public/icons/` and `public/manifest.webmanifest`.
+- Service worker: `public/sw.js`.
