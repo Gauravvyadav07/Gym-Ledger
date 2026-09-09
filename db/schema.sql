@@ -74,10 +74,6 @@ CREATE TABLE IF NOT EXISTS app_settings (
   expiring_soon_days   INTEGER NOT NULL DEFAULT 7,
   member_seq           INTEGER NOT NULL DEFAULT 0,
   receipt_seq          INTEGER NOT NULL DEFAULT 0,
-  auto_backup_enabled  BOOLEAN NOT NULL DEFAULT false,
-  auto_backup_freq     TEXT NOT NULL DEFAULT 'daily',       -- daily | weekly | monthly
-  auto_backup_retain   INTEGER NOT NULL DEFAULT 30,
-  google_refresh_token TEXT,      -- encrypted (AES-256-GCM) at rest by the app, never returned to the client
   updated_at           TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 INSERT INTO app_settings (id) VALUES (true) ON CONFLICT (id) DO NOTHING;
@@ -94,13 +90,4 @@ CREATE TABLE IF NOT EXISTS audit_log (
 );
 CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_log (created_at DESC);
 
-CREATE TABLE IF NOT EXISTS backups (
-  id           BIGSERIAL PRIMARY KEY,
-  drive_file_id TEXT,
-  type         TEXT NOT NULL,   -- 'manual' | 'automatic' | 'pre-restore-safety'
-  size_bytes   BIGINT,
-  status       TEXT NOT NULL,   -- 'success' | 'failed'
-  error        TEXT,
-  created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
-);
 

@@ -25,7 +25,7 @@
   --sidebar-text:#C7D3CD;
   --sidebar-text-dim:#7E9089;
   --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  --sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --sans: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --radius: 3px;
   --radius-md: 12px;
   --radius-lg: 18px;
@@ -40,7 +40,7 @@ body{
   background:var(--paper);
   color:var(--ink);
   font-size:14px;
-  line-height:1.45;
+  line-height:1.5;
   -webkit-font-smoothing:antialiased;
 }
 #root{min-height:100vh;}
@@ -204,6 +204,56 @@ table{border-collapse:collapse;width:100%;}
 .panel-head h3{margin:0;font-size:14px;font-weight:600;}
 .panel-body{padding:18px;}
 
+/* ---------- Dashboard metric cards ---------- */
+.metric-list{
+  display:flex;
+  flex-direction:column;
+  gap:0;
+  padding:0 !important;
+}
+.metric-list > div{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:24px;
+  min-height:54px;
+  padding:14px 18px;
+  border-bottom:1px solid var(--line);
+}
+.metric-list > div:last-child{border-bottom:0;}
+.metric-list > div > span{
+  color:var(--slate);
+  font-size:13px;
+  font-weight:500;
+}
+.metric-list > div > strong{
+  color:var(--ink);
+  font-size:18px;
+  line-height:1.15;
+  font-weight:650;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+.metric-list > div > span + strong{margin-left:auto;}
+.insight-callout{
+  display:flex;
+  align-items:flex-start;
+  gap:14px;
+  padding:2px 0 18px;
+}
+.insight-icon{
+  width:36px;height:36px;
+  display:grid;place-items:center;
+  flex:none;
+  border-radius:12px;
+  background:var(--green-wash);
+  color:var(--green-deep);
+  font-size:17px;
+  font-weight:700;
+}
+.insight-callout strong{display:block;font-size:16px;line-height:1.25;font-weight:650;margin-bottom:5px;}
+.insight-callout .subtle{font-size:13px;line-height:1.5;}
+
 .category-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:8px;}
 .category-card{
   border:1px solid var(--line);border-left:4px solid var(--slate);padding:15px 17px;background:var(--paper-raised);
@@ -353,6 +403,8 @@ table.grid tfoot td{padding:10px;font-weight:600;border-top:2px solid var(--ink)
 .sidebar-backdrop{display:none;position:fixed;inset:0;background:rgba(10,11,8,0.4);z-index:49;
   animation:backdropIn 180ms ease;}
 @media (max-width:480px){
+  .metric-list > div{min-height:50px;padding:12px 14px;gap:14px;}
+  .metric-list > div > strong{font-size:16px;}
   .content{padding:14px 14px 48px;}
   .topbar{padding:10px 14px;gap:10px;}
   .topbar .date-badge{display:none;}
@@ -531,9 +583,6 @@ const DEFAULT_SETTINGS = {
   payment_modes: ['Cash','UPI','Card','Bank Transfer','Other'],
   father_name_required: false,
   expiring_soon_days: 7,
-  auto_backup_enabled: false,
-  auto_backup_freq: 'daily',
-  auto_backup_retain: 30,
 };
 
 const PLAN_MONTHS = { 'Monthly':1, '3 Months':3, '6 Months':6, '1 Year':12, 'Custom':null };
@@ -777,7 +826,7 @@ const NAV_ITEMS = [
     {id:'audit', label:'Activity Log'},
   ]},
   { group:'System', items:[
-    {id:'backup', label:'Backup & Recovery'},
+    {id:'backup', label:'Backup & Export'},
     {id:'settings', label:'Settings'},
   ]},
 ];
@@ -836,7 +885,7 @@ function renderTopbar(){
     'dashboard':'Dashboard', 'members':'All Members', 'new-registration':'New Registration',
     'archived':'Archived Members', 'add-payment':'Add Payment', 'monthly-records':'Monthly Records',
     'pending':'Pending Payments', 'expiring':'Expiring Members', 'reports':'Reports',
-    'backup':'Backup & Recovery', 'settings':'Settings', 'member-profile':'Member Profile', 'audit':'Activity Log',
+    'backup':'Backup & Export', 'settings':'Settings', 'member-profile':'Member Profile', 'audit':'Activity Log',
   };
   const now = new Date();
   const dateStr = fmtDMY(todayISO());
@@ -1530,7 +1579,7 @@ function viewBackup(){
     <div class="panel">
       <div class="panel-head"><h3>Export a local copy</h3></div>
       <div class="panel-body">
-        <p class="subtle">The full JSON export is generated from the server and includes members, payments and settings. It is a plain-text local copy, so store it securely. Google Drive backups are encrypted before upload.</p>
+        <p class="subtle">The full JSON export is generated from the server and includes members, payments and settings. It is a plain-text local copy, so store it securely.</p>
         <div class="btn-row">
           <button class="btn primary" data-action="exportJson">Download full export (JSON)</button>
           <button class="btn" data-action="exportMembersCsv">Export members (CSV)</button>
@@ -1634,28 +1683,13 @@ function viewSettings(){
     </form>
 
     <div class="panel">
-      <div class="panel-head"><h3>Backup &amp; restore</h3></div>
+      <div class="panel-head"><h3>Data backup</h3></div>
       <div class="panel-body">
-        <div class="btn-row" style="margin-bottom:14px;">
-          <span class="subtle">Google Drive:</span>
-          ${s.google_drive_connected
-            ? `<span class="badge active">Connected</span><a href="/api/backup/google-auth" class="btn small">Reconnect</a>`
-            : `<span class="badge expired">Not connected</span><a href="/api/backup/google-auth" class="btn small primary">Connect Google Drive</a>`}
-        </div>
+        <p class="subtle">Create a complete local JSON copy of your members, payments and gym settings. Keep the downloaded file somewhere secure as a recovery copy.</p>
         <div class="btn-row">
-          <button class="btn primary" data-action="backupNow">Backup now</button>
+          <button class="btn primary" data-action="exportJson">Download full backup (JSON)</button>
         </div>
-        <div class="form-grid" style="margin-top:16px;">
-          <div class="field"><label><input type="checkbox" name="auto_backup_enabled" id="auto-backup-enabled" ${s.auto_backup_enabled?'checked':''} style="width:auto;display:inline-block;margin-right:6px;"/>Enable automatic Google Drive backups</label></div>
-          <div class="field"><label>Frequency<select id="auto-backup-freq"><option value="daily" ${s.auto_backup_freq==='daily'?'selected':''}>Daily</option><option value="weekly" ${s.auto_backup_freq==='weekly'?'selected':''}>Weekly</option><option value="monthly" ${s.auto_backup_freq==='monthly'?'selected':''}>Monthly</option></select></label></div>
-          <div class="field"><label>Keep successful backups<input type="number" id="auto-backup-retain" min="1" max="365" value="${Number(s.auto_backup_retain)||30}"/></label></div>
-        </div>
-        <p class="subtle" style="font-size:12px;margin-top:10px;">The cloud database is always the live source of truth. If Google Drive is disconnected, the app keeps working normally — only backups are affected.</p>
       </div>
-    </div>
-    <div class="panel">
-      <div class="panel-head"><h3>Backup history</h3></div>
-      <div class="panel-body table-wrap" id="backup-history-area"><div class="empty">Loading backup history\u2026</div></div>
     </div>
   `;
 }
@@ -1926,29 +1960,6 @@ function wireContentHandlers(){
   const accountForm = document.getElementById('account-form');
   if(accountForm) accountForm.addEventListener('submit', handleAccountSubmit);
 
-  // ---- Backup history table (populated async since it's a separate API call) ----
-  const backupHistoryArea = document.getElementById('backup-history-area');
-  if(backupHistoryArea){
-    loadBackupHistory().then(list=>{
-      const area = document.getElementById('backup-history-area');
-      if(!area) return; // user navigated away before this resolved
-      if(!list.length){
-        area.innerHTML = `<div class="empty">No backups yet. Use "Backup now" above to create the first one.</div>`;
-        return;
-      }
-      area.innerHTML = `<table class="grid">
-        <thead><tr><th>Date</th><th>Type</th><th class="right">Size</th><th>Status</th><th>Action</th></tr></thead>
-        <tbody>${list.map(b=>`
-          <tr>
-            <td class="nowrap">${esc(fmtDateTime(b.created_at))}</td>
-            <td class="nowrap">${esc(b.type)}</td>
-            <td class="right num">${b.size_bytes?(b.size_bytes/1024).toFixed(1)+' KB':'\u2014'}</td>
-            <td class="nowrap"><span class="badge ${b.status==='success'?'active':'expired'}">${esc(b.status)}</span></td>
-            <td class="nowrap">${b.status==='success'?`<button class="btn ghost small" data-action="restoreBackup" data-bid="${esc(b.id)}">Restore</button>`:esc(b.error||'')}</td>
-          </tr>`).join('')}</tbody>
-      </table>`;
-    });
-  }
 }
 
 // ---------------- Form field helper ----------------
@@ -2184,9 +2195,6 @@ async function handleSettingsSubmit(e){
       default_fee: Number(d.default_fee)||0, default_plan: d.default_plan,
       receipt_prefix: d.receipt_prefix || 'RCPT-', expiring_soon_days: Number(d.expiring_soon_days)||7,
       father_name_required: !!d.father_name_required, currency_symbol: d.currency_symbol || '\u20B9',
-      auto_backup_enabled: !!document.getElementById('auto-backup-enabled')?.checked,
-      auto_backup_freq: document.getElementById('auto-backup-freq')?.value || 'daily',
-      auto_backup_retain: Number(document.getElementById('auto-backup-retain')?.value)||30,
     }});
   }catch(err){ toast(err.message, 'error'); return; }
   await loadAll();
@@ -2214,54 +2222,6 @@ async function handleAccountSubmit(e){
   }catch(err){ toast(err.message, 'error'); return; }
   form.reset();
   toast('Admin account updated.', 'success');
-}
-
-// ---------------- Backup & Restore actions ----------------
-async function runBackupNow(){
-  toast('Starting backup…');
-  try{
-    const result = await api('/backup/create', {method:'POST', body:{type:'manual'}});
-    toast(result.message || 'Backup completed successfully.', 'success');
-  }catch(err){ toast(err.message, 'error'); }
-  render();
-}
-async function runSendRemindersNow(){
-  toast('Checking for members to remind…');
-  try{
-    const result = await api('/notifications/send-reminders', {method:'POST'});
-    const area = document.getElementById('reminders-result');
-    const summary = `Sent ${result.expirySent} expiry reminder${result.expirySent===1?'':'s'} and ${result.paymentSent} payment reminder${result.paymentSent===1?'':'s'}.` +
-      ((result.expiryFailed||result.paymentFailed) ? ` (${result.expiryFailed+result.paymentFailed} failed to send — check RESEND_API_KEY is set correctly.)` : '');
-    if(area) area.innerHTML = `<p class="subtle" style="margin-top:10px;">${esc(summary)}</p>`;
-    toast(summary, 'success');
-  }catch(err){ toast(err.message, 'error'); }
-}
-async function loadBackupHistory(){
-  try{ return await api('/backup/list'); }catch(e){ return []; }
-}
-function restoreBackupFlow(backupId){
-  openModal(`
-    <div class="modal-head"><h3>Restore backup</h3><button class="modal-close" data-action="closeModal">&times;</button></div>
-    <div class="modal-body">
-      <p>Restoring this backup will replace current application data with the selected backup. A safety backup of the current database will be created before restoration.</p>
-      <div class="field"><label>Confirm your current password</label><input type="password" id="restore-confirm-password" /></div>
-    </div>
-    <div class="modal-foot">
-      <button class="btn" data-action="closeModal">Cancel</button>
-      <button class="btn danger" id="confirm-restore-btn">Restore backup</button>
-    </div>
-  `, {persistent:true});
-  document.getElementById('confirm-restore-btn').addEventListener('click', async ()=>{
-    const pw = document.getElementById('restore-confirm-password').value;
-    if(!pw){ toast('Password is required.', 'error'); return; }
-    try{
-      const result = await api('/backup/restore', {method:'POST', body:{backupId, currentPassword: pw}});
-      closeModal();
-      toast(`Restore complete — ${result.restored.members} members, ${result.restored.payments} payments.`, 'success');
-      await loadAll();
-      navigate('dashboard');
-    }catch(err){ toast(err.message, 'error'); }
-  });
 }
 
 // ---------------- Export / Import ----------------
@@ -2294,9 +2254,6 @@ function exportYearCsvFile(){
   const y = REPORTS_ANNUAL_YEAR;
   downloadBlob(`payments-${y}.csv`, toCsv(paymentsToRows(p=>p.year===y)), 'text/csv');
 }
-// Local-file restore was removed: with data now in Postgres, restoring must go through
-// /api/backup/restore (see restoreBackupFlow above), which does re-auth + a safety backup
-// first. There is no longer a client-side DB object it would be safe to overwrite directly.
 
 
 async function renderAuditAsync(){
@@ -2375,7 +2332,6 @@ function handleGlobalClick(e){
     case 'exportExcel': exportExcelFile(); break;
     case 'exportMonthCsv': exportMonthCsvFile(); break;
     case 'exportYearCsv': exportYearCsvFile(); break;
-    case 'backupNow': runBackupNow(); break;
     case 'sendRemindersNow': runSendRemindersNow(); break;
     case 'triggerPhotoInput': {
       const prefix = t.getAttribute('data-prefix');
@@ -2389,7 +2345,6 @@ function handleGlobalClick(e){
       document.getElementById(prefix+'-photo-status').textContent = 'Photo removed.';
       break;
     }
-    case 'restoreBackup': restoreBackupFlow(t.getAttribute('data-bid')); break;
   }
 }
 document.addEventListener('click', handleGlobalClick);
