@@ -34,7 +34,7 @@ async function attendance(req,res){
     if(!['check_in','check_out','remove'].includes(action)) return res.status(400).json({error:'Invalid attendance action.'});
     if(action==='remove'){
       await sql`DELETE FROM attendance WHERE member_id=${member.id} AND attendance_date=${date}`;
-      await logAction(req.adminId,'attendance_removed','attendance',memberCode,{date},req);
+      try { await logAction(req.adminId,'attendance_removed','attendance',memberCode,{date},req); } catch (auditErr) { console.error('attendance audit failed:', auditErr); }
       return res.status(200).json({ok:true,removed:true});
     }
     const existing=(await sql`SELECT * FROM attendance WHERE member_id=${member.id} AND attendance_date=${date} LIMIT 1`)[0];
@@ -45,13 +45,13 @@ async function attendance(req,res){
             WHERE id=${existing.id} RETURNING *`)[0]
         : (await sql`INSERT INTO attendance(member_id,attendance_date,check_in,status,method,notes)
             VALUES(${member.id},${date},now(),'present',${method},${String(d.notes||'').slice(0,500)}) RETURNING *`)[0];
-      await logAction(req.adminId,'attendance_check_in','attendance',memberCode,{date,method},req);
+      try { await logAction(req.adminId,'attendance_check_in','attendance',memberCode,{date,method},req); } catch (auditErr) { console.error('attendance audit failed:', auditErr); }
       return res.status(200).json(row);
     }
     if(!existing) return res.status(409).json({error:'Member has not checked in for this date.'});
     if(!existing.check_in) return res.status(409).json({error:'Member has not checked in for this date.'});
     const row=(await sql`UPDATE attendance SET check_out=COALESCE(check_out, now()), updated_at=now() WHERE id=${existing.id} RETURNING *`)[0];
-    await logAction(req.adminId,'attendance_check_out','attendance',memberCode,{date},req);
+    try { await logAction(req.adminId,'attendance_check_out','attendance',memberCode,{date},req); } catch (auditErr) { console.error('attendance audit failed:', auditErr); }
     return res.status(200).json(row);
   }
   return res.status(405).json({error:'Method not allowed'});
@@ -105,8 +105,8 @@ async function member(req,res){
       (SELECT COUNT(*) FROM attendance WHERE member_id=${m.id} AND attendance_date >= ${referenceDate}::date - interval '30 days') AS visits30,
       (SELECT COUNT(*) FROM attendance WHERE member_id=${m.id} AND attendance_date >= ${referenceDate}::date - interval '30 days' AND status='present') AS present30,
       (SELECT COUNT(*) FROM payments WHERE member_id=${m.id} AND voided=false) AS payments,
-      (SELECT COUNT(*) FROM payments WHERE member_id=${m.id} AND voided=false AND membership_plan IS NOT NULL AND payment_id <> (SELECT payment_id FROM payments WHERE member_id=${m.id} ORDER BY payment_date ASC LIMIT 1)) AS renewals,
-      (SELECT COALESCE(SUM(balance),0) FROM payments WHERE member_id=${m.id} AND voided=false) AS outstanding,
+      GREATEST(0, (SELECT COUNT(*) FROM payments WHERE member_id=${m.id} AND voided=false) - 1) AS renewals,
+      COALESCE((SELECT SUM(balance) FROM payments WHERE member_id=${m.id} AND voided=false),0) AS outstanding,
       (SELECT MAX(attendance_date) FROM attendance WHERE member_id=${m.id}) AS last_visit`)[0];
   const visits30=Number(stats.visits30), present30=Number(stats.present30);
   const attendanceRate=present30/30;
