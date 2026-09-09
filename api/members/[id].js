@@ -2,6 +2,7 @@ const { sql } = require('../../lib/db');
 const { withAuth } = require('../../lib/auth');
 const { logAction } = require('../../lib/audit');
 const { isValidMobile, normalizeMobile, isValidEmail } = require('../../lib/validators');
+const QRCode = require('qrcode');
 
 module.exports = withAuth(async (req, res) => {
   const memberId = req.query.id; // this is the human member_id, e.g. GYM-0004
@@ -10,6 +11,11 @@ module.exports = withAuth(async (req, res) => {
   if (!member) return res.status(404).json({ error: 'Member not found.' });
 
   if (req.method === 'GET') {
+    if (String(req.query.qr || '') === '1') {
+      const payload = JSON.stringify({ type:'gym-member', member_id:member.member_id });
+      const dataUrl = await QRCode.toDataURL(payload, { errorCorrectionLevel:'M', margin:2, width:512 });
+      return res.status(200).json({ member_id:member.member_id, full_name:member.full_name, qr_data_url:dataUrl });
+    }
     return res.status(200).json(member);
   }
 

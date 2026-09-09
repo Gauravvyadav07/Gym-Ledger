@@ -31,9 +31,9 @@ async function main() {
   const memberIdMap = {}; // old member_id string -> new numeric id
   for (const m of raw.members) {
     const rows = await sql`
-      INSERT INTO members (member_id, full_name, father_name, mother_name, mobile, address, occupation,
+      INSERT INTO members (member_id, full_name, father_name, mother_name, mobile, email, photo_url, last_expiry_reminder_sent, last_payment_reminder_sent, address, occupation,
         registration_date, membership_start_date, membership_end_date, membership_plan, manual_status, archived, notes, created_at, updated_at)
-      VALUES (${m.member_id}, ${m.full_name}, ${m.father_name || ''}, ${m.mother_name || ''}, ${m.mobile}, ${m.address || ''},
+      VALUES (${m.member_id}, ${m.full_name}, ${m.father_name || ''}, ${m.mother_name || ''}, ${m.mobile}, ${m.email || null}, ${m.photo_url || null}, ${m.last_expiry_reminder_sent || null}, ${m.last_payment_reminder_sent || null}, ${m.address || ''},
         ${m.occupation || ''}, ${m.registration_date || null}, ${m.membership_start_date || null}, ${m.membership_end_date || null},
         ${m.membership_plan || 'Monthly'}, ${m.manual_status || ''}, ${!!m.archived}, ${m.notes || ''},
         ${m.created_at || new Date().toISOString()}, ${m.updated_at || new Date().toISOString()})
@@ -56,6 +56,17 @@ async function main() {
         ${p.created_at || new Date().toISOString()}, ${p.updated_at || new Date().toISOString()})
       ON CONFLICT (payment_id) DO NOTHING`;
     imported++;
+  }
+
+  if (Array.isArray(raw.attendance)) {
+    console.log('Importing attendance...');
+    for (const a of raw.attendance) {
+      const memberDbId = memberIdMap[a.member_code || a.member_id];
+      if (!memberDbId) continue;
+      await sql`INSERT INTO attendance (member_id, attendance_date, check_in, check_out, status, method, notes, created_at, updated_at)
+        VALUES (${memberDbId}, ${a.attendance_date}, ${a.check_in || null}, ${a.check_out || null}, ${a.status || 'present'}, ${a.method || 'manual'}, ${a.notes || ''}, ${a.created_at || new Date().toISOString()}, ${a.updated_at || new Date().toISOString()})
+        ON CONFLICT (member_id, attendance_date) DO NOTHING`;
+    }
   }
 
   if (raw.counters) {

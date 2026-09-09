@@ -126,3 +126,21 @@ I built and syntax-checked every file, but this sandbox has no network access,
 so none of this has actually run against a live Neon database or Google's
 OAuth servers. Treat the first deploy as a real test pass — bring back any
 error messages you hit and I'll debug from those directly.
+
+## Project upgrade: attendance, analytics, QR and recovery
+
+For an existing Neon database, run `db/migrate-project-upgrade.sql` once. It is designed to be safe to run repeatedly and adds the attendance table plus compatibility columns used by the current app.
+
+The upgraded application includes:
+- Advanced dashboard with six-month revenue and attendance trends.
+- Daily attendance with server-side timestamps, check-in/check-out, and audit events.
+- Member QR identity cards generated server-side; the QR contains only the member identifier.
+- Financial analytics: collection trends, payment-mode and membership-plan breakdowns, and a documented weighted-moving-average forecast.
+- Member insights: attendance, renewals, last visit, outstanding balance, and an explainable renewal-likelihood score.
+- Activity log for operational actions.
+- Google Drive encrypted backups including attendance data, plus pre-restore safety backups.
+- Local JSON/CSV/Excel exports, including attendance.
+
+### Predictive component
+
+The renewal component is intentionally an **explainable predictive score**, not a falsely-labelled machine-learning model. It combines attendance rate, renewal history, outstanding balance, visit recency, and expiry state. This is appropriate until the gym has enough labelled historical data to train and validate an actual ML model.

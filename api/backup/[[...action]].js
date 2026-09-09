@@ -10,16 +10,17 @@ const { uploadBackup, downloadBackup, deleteBackupFile, getAuthUrl, exchangeCode
 const { logAction } = require('../../lib/audit');
 
 async function buildSnapshot() {
-  const [members, payments, settings] = await Promise.all([
+  const [members, payments, attendance, settings] = await Promise.all([
     sql`SELECT * FROM members ORDER BY id`,
     sql`SELECT p.*, m.member_id AS member_code FROM payments p JOIN members m ON m.id = p.member_id ORDER BY p.id`,
+    sql`SELECT a.*, m.member_id AS member_code FROM attendance a JOIN members m ON m.id=a.member_id ORDER BY a.id`,
     sql`SELECT gym_name, gym_address, gym_mobile, default_fee, default_plan, receipt_prefix, currency_symbol,
         payment_modes, father_name_required, expiring_soon_days, member_seq, receipt_seq FROM app_settings WHERE id = true`,
   ]);
-  return { schema_version: 1, created_at: new Date().toISOString(), members, payments, settings: settings[0] };
+  return { schema_version: 2, created_at: new Date().toISOString(), members, payments, attendance, settings: settings[0] };
 }
 async function pruneOldBackups(retain) {
-  const old = await sql`SELECT id, drive_file_id FROM backups WHERE status = 'success' ORDER BY created_at DESC OFFSET ${retain}`;
+  const old = await sql`SELECT id, drive_file_id FROM backups WHERE status = 'success' AND type IN ('manual','automatic') ORDER BY created_at DESC OFFSET ${retain}`;
   for (const b of old) {
     if (b.drive_file_id) await deleteBackupFile(b.drive_file_id);
     await sql`DELETE FROM backups WHERE id = ${b.id}`;
@@ -47,6 +48,19 @@ const handleCreate = withAuth(async (req, res) => {
   await pruneOldBackups(rows[0].auto_backup_retain || 30);
   await logAction(req.adminId, 'backup_created', 'backup', uploadResult.fileId, { type, members: snapshot.members.length, payments: snapshot.payments.length }, req);
   res.status(200).json({ ok: true, message: `Backup completed successfully — ${new Date().toLocaleDateString()}` });
+});
+
+const handleExport = withAuth(async (req, res) => {
+  if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
+  try {
+    const snapshot = await buildSnapshot();
+    res.setHeader('Cache-Control','no-store');
+    res.setHeader('Content-Type','application/json; charset=utf-8');
+    return res.status(200).json({ ...snapshot, export_type:'full-server-export' });
+  } catch (e) {
+    console.error('full export failed:', e);
+    return res.status(500).json({ error: 'Could not build the full server-side export. Your database was not changed.' });
+  }
 });
 
 const handleList = withAuth(async (req, res) => {
@@ -79,9 +93,10 @@ const handleRestore = withAuth(async (req, res) => {
   }
 
   const currentSnapshot = {
-    schema_version: 1, created_at: new Date().toISOString(),
+    schema_version: 2, created_at: new Date().toISOString(),
     members: await sql`SELECT * FROM members ORDER BY id`,
     payments: await sql`SELECT p.*, m.member_id AS member_code FROM payments p JOIN members m ON m.id = p.member_id ORDER BY p.id`,
+    attendance: await sql`SELECT a.*, m.member_id AS member_code FROM attendance a JOIN members m ON m.id=a.member_id ORDER BY a.id`,
     settings: (await sql`SELECT * FROM app_settings WHERE id = true`)[0],
   };
   try {
@@ -95,11 +110,12 @@ const handleRestore = withAuth(async (req, res) => {
   try {
     await sql.transaction([sql`DELETE FROM payments`, sql`DELETE FROM members`]);
     for (const m of snapshot.members) {
-      await sql`INSERT INTO members (member_id, full_name, father_name, mother_name, mobile, address, occupation,
-          registration_date, membership_start_date, membership_end_date, membership_plan, manual_status, archived, notes, created_at, updated_at)
-        VALUES (${m.member_id}, ${m.full_name}, ${m.father_name}, ${m.mother_name}, ${m.mobile}, ${m.address}, ${m.occupation},
-          ${m.registration_date}, ${m.membership_start_date}, ${m.membership_end_date}, ${m.membership_plan}, ${m.manual_status},
-          ${m.archived}, ${m.notes}, ${m.created_at}, ${m.updated_at})`;
+      await sql`INSERT INTO members (member_id, full_name, father_name, mother_name, mobile, email, photo_url,
+          last_expiry_reminder_sent, last_payment_reminder_sent, address, occupation, registration_date, membership_start_date,
+          membership_end_date, membership_plan, manual_status, archived, notes, created_at, updated_at)
+        VALUES (${m.member_id}, ${m.full_name}, ${m.father_name}, ${m.mother_name}, ${m.mobile}, ${m.email || null}, ${m.photo_url || null},
+          ${m.last_expiry_reminder_sent || null}, ${m.last_payment_reminder_sent || null}, ${m.address}, ${m.occupation}, ${m.registration_date},
+          ${m.membership_start_date}, ${m.membership_end_date}, ${m.membership_plan}, ${m.manual_status}, ${m.archived}, ${m.notes}, ${m.created_at}, ${m.updated_at})`;
     }
     for (const p of snapshot.payments) {
       const memberRow = (await sql`SELECT id FROM members WHERE member_id = ${p.member_code}`)[0];
@@ -109,6 +125,14 @@ const handleRestore = withAuth(async (req, res) => {
         VALUES (${p.payment_id}, ${p.receipt_number}, ${memberRow.id}, ${p.payment_date}, ${p.payment_month}, ${p.payment_year},
           ${p.membership_plan}, ${p.fee_amount}, ${p.amount_paid}, ${p.balance}, ${p.payment_mode}, ${p.payment_status},
           ${p.voided}, ${JSON.stringify(p.edit_history || [])}, ${p.notes}, ${p.created_at}, ${p.updated_at})`;
+    }
+    for (const a of (snapshot.attendance || [])) {
+      const memberRow = (await sql`SELECT id FROM members WHERE member_id = ${a.member_code}`)[0];
+      if (!memberRow) continue;
+      await sql`INSERT INTO attendance (member_id, attendance_date, check_in, check_out, status, method, notes, created_at, updated_at)
+        VALUES (${memberRow.id}, ${a.attendance_date}, ${a.check_in || null}, ${a.check_out || null}, ${a.status || 'present'}, ${a.method || 'manual'}, ${a.notes || ''}, ${a.created_at || new Date()}, ${a.updated_at || new Date()})
+        ON CONFLICT (member_id, attendance_date) DO UPDATE SET check_in=EXCLUDED.check_in, check_out=EXCLUDED.check_out,
+          status=EXCLUDED.status, method=EXCLUDED.method, notes=EXCLUDED.notes, updated_at=EXCLUDED.updated_at`;
     }
     if (snapshot.settings) {
       await sql`UPDATE app_settings SET
@@ -152,8 +176,15 @@ async function handleGoogleCallback(req, res) {
 async function handleCron(req, res) {
   const auth = req.headers.authorization || '';
   if (!process.env.CRON_SECRET || auth !== `Bearer ${process.env.CRON_SECRET}`) return res.status(401).json({ error: 'Unauthorized.' });
-  const settingsRows = await sql`SELECT auto_backup_enabled, auto_backup_retain FROM app_settings WHERE id = true`;
+  const settingsRows = await sql`SELECT auto_backup_enabled, auto_backup_retain, auto_backup_freq FROM app_settings WHERE id = true`;
   if (!settingsRows[0]?.auto_backup_enabled) return res.status(200).json({ skipped: true, reason: 'Automatic backups are disabled in Settings.' });
+  const freq=settingsRows[0].auto_backup_freq || 'daily';
+  const latest=(await sql`SELECT created_at FROM backups WHERE type='automatic' AND status='success' ORDER BY created_at DESC LIMIT 1`)[0];
+  if(latest){
+    const ageMs=Date.now()-new Date(latest.created_at).getTime();
+    const minAgeMs=freq==='monthly'?27*86400000:freq==='weekly'?6*86400000:20*3600000;
+    if(ageMs < minAgeMs) return res.status(200).json({skipped:true,reason:`${freq} automatic backup is not due yet.`});
+  }
   try {
     const snapshot = await buildSnapshot();
     const encrypted = encryptJson(snapshot);
@@ -179,6 +210,7 @@ module.exports = async (req, res) => {
   switch (action) {
     case 'create': return handleCreate(req, res);
     case 'list': return handleList(req, res);
+    case 'export': return handleExport(req, res);
     case 'restore': return handleRestore(req, res);
     case 'google-auth': return handleGoogleAuth(req, res);
     case 'google-callback': return handleGoogleCallback(req, res);
