@@ -10,14 +10,13 @@ const { uploadBackup, downloadBackup, deleteBackupFile, getAuthUrl, exchangeCode
 const { logAction } = require('../../lib/audit');
 
 async function buildSnapshot() {
-  const [members, payments, attendance, settings] = await Promise.all([
+  const [members, payments, settings] = await Promise.all([
     sql`SELECT * FROM members ORDER BY id`,
     sql`SELECT p.*, m.member_id AS member_code FROM payments p JOIN members m ON m.id = p.member_id ORDER BY p.id`,
-    sql`SELECT a.*, m.member_id AS member_code FROM attendance a JOIN members m ON m.id=a.member_id ORDER BY a.id`,
     sql`SELECT gym_name, gym_address, gym_mobile, default_fee, default_plan, receipt_prefix, currency_symbol,
         payment_modes, father_name_required, expiring_soon_days, member_seq, receipt_seq FROM app_settings WHERE id = true`,
   ]);
-  return { schema_version: 2, created_at: new Date().toISOString(), members, payments, attendance, settings: settings[0] };
+  return { schema_version: 3, created_at: new Date().toISOString(), members, payments, settings: settings[0] };
 }
 async function pruneOldBackups(retain) {
   const old = await sql`SELECT id, drive_file_id FROM backups WHERE status = 'success' AND type IN ('manual','automatic') ORDER BY created_at DESC OFFSET ${retain}`;
@@ -93,10 +92,9 @@ const handleRestore = withAuth(async (req, res) => {
   }
 
   const currentSnapshot = {
-    schema_version: 2, created_at: new Date().toISOString(),
+    schema_version: 3, created_at: new Date().toISOString(),
     members: await sql`SELECT * FROM members ORDER BY id`,
     payments: await sql`SELECT p.*, m.member_id AS member_code FROM payments p JOIN members m ON m.id = p.member_id ORDER BY p.id`,
-    attendance: await sql`SELECT a.*, m.member_id AS member_code FROM attendance a JOIN members m ON m.id=a.member_id ORDER BY a.id`,
     settings: (await sql`SELECT * FROM app_settings WHERE id = true`)[0],
   };
   try {
@@ -125,14 +123,6 @@ const handleRestore = withAuth(async (req, res) => {
         VALUES (${p.payment_id}, ${p.receipt_number}, ${memberRow.id}, ${p.payment_date}, ${p.payment_month}, ${p.payment_year},
           ${p.membership_plan}, ${p.fee_amount}, ${p.amount_paid}, ${p.balance}, ${p.payment_mode}, ${p.payment_status},
           ${p.voided}, ${JSON.stringify(p.edit_history || [])}, ${p.notes}, ${p.created_at}, ${p.updated_at})`;
-    }
-    for (const a of (snapshot.attendance || [])) {
-      const memberRow = (await sql`SELECT id FROM members WHERE member_id = ${a.member_code}`)[0];
-      if (!memberRow) continue;
-      await sql`INSERT INTO attendance (member_id, attendance_date, check_in, check_out, status, method, notes, created_at, updated_at)
-        VALUES (${memberRow.id}, ${a.attendance_date}, ${a.check_in || null}, ${a.check_out || null}, ${a.status || 'present'}, ${a.method || 'manual'}, ${a.notes || ''}, ${a.created_at || new Date()}, ${a.updated_at || new Date()})
-        ON CONFLICT (member_id, attendance_date) DO UPDATE SET check_in=EXCLUDED.check_in, check_out=EXCLUDED.check_out,
-          status=EXCLUDED.status, method=EXCLUDED.method, notes=EXCLUDED.notes, updated_at=EXCLUDED.updated_at`;
     }
     if (snapshot.settings) {
       await sql`UPDATE app_settings SET

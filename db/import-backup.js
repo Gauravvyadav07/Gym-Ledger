@@ -58,16 +58,6 @@ async function main() {
     imported++;
   }
 
-  if (Array.isArray(raw.attendance)) {
-    console.log('Importing attendance...');
-    for (const a of raw.attendance) {
-      const memberDbId = memberIdMap[a.member_code || a.member_id];
-      if (!memberDbId) continue;
-      await sql`INSERT INTO attendance (member_id, attendance_date, check_in, check_out, status, method, notes, created_at, updated_at)
-        VALUES (${memberDbId}, ${a.attendance_date}, ${a.check_in || null}, ${a.check_out || null}, ${a.status || 'present'}, ${a.method || 'manual'}, ${a.notes || ''}, ${a.created_at || new Date().toISOString()}, ${a.updated_at || new Date().toISOString()})
-        ON CONFLICT (member_id, attendance_date) DO NOTHING`;
-    }
-  }
 
   if (raw.counters) {
     await sql`UPDATE app_settings SET member_seq = ${raw.counters.memberSeq || 0}, receipt_seq = ${raw.counters.receiptSeq || 0} WHERE id = true`;
